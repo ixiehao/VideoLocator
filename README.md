@@ -2,7 +2,7 @@
 
 Find the moment you need in your local video library. Browse and tag frames manually, or search indexed footage by describing what you want to see. Click a result to jump to its timestamp.
 
-[Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues)
+[Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues)
 
 ![Video Locator library with a video selected, a frame preview, and manual tags](screenshots/library-en.png)
 
