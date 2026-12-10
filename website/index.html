@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1019">
+  <title>Video Locator — Free video tagging for Mac</title>
+  <meta name="description" content="Tag frames in your local videos, search by tag or scene, and jump to the exact timestamp. Free for Apple silicon Macs.">
+  <link rel="canonical" href="https://ixiehao.github.io/VideoLocator/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Video Locator — Free video tagging for Mac">
+  <meta property="og:description" content="Tag frames in your local videos, search by tag or scene, and jump to the exact timestamp. Free for Apple silicon Macs.">
+  <meta property="og:url" content="https://ixiehao.github.io/VideoLocator/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:image" content="https://ixiehao.github.io/VideoLocator/assets/alpine-frame.webp">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/VideoLocator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/VideoLocator/zh/">
+  <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/VideoLocator/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/VideoLocator/">
+  <link rel="icon" type="image/svg+xml" href="assets/video-locator.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link button primary" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-layout">
+      <a class="brand" href="./index.html"><img src="assets/video-locator.svg" alt="" width="37" height="37"><span>Video Locator</span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#tagging">Tagging</a>
+        <a href="#visual-search">Visual search</a>
+        <a href="#download">Download</a>
+      </nav>
+      <nav class="language-nav" aria-label="Language">
+        <a lang="en" hreflang="en" href="./index.html" aria-current="page">English</a>
+        <a lang="zh-Hans" hreflang="zh-Hans" href="zh/index.html">简体中文</a>
+        <a lang="ja" hreflang="ja" href="ja/index.html">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="product-line">Free video tagging for Mac</p>
+          <h1 class="hero-title" id="hero-title">Tag a frame.<span>Find it fast.</span></h1>
+          <p class="hero-description">Mark key moments, search your footage, and jump straight to the frame you want. Your library stays on your Mac.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/ixiehao/VideoLocator/releases/latest"><img src="assets/download.svg" alt="" width="19" height="19">Download for Mac</a>
+            <a class="button secondary" href="https://github.com/ixiehao/VideoLocator">View on GitHub</a>
+          </div>
+          <p class="requirements">Apple silicon · macOS 14 or later</p>
+        </div>
+
+        <figure class="frame-demo">
+          <fieldset class="frame-shell" aria-describedby="demo-caption">
+            <legend class="visually-hidden">Frame tagging demo</legend>
+            <div class="frame-view">
+              <picture>
+                <source srcset="assets/alpine-frame-small.webp" media="(max-width: 580px)">
+                <img src="assets/alpine-frame.webp" width="1672" height="941" fetchpriority="high" alt="Illustrative footage of a mountain lake at first light">
+              </picture>
+              <div class="focus-box" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="frame-overlay" data-frame="light" aria-hidden="true"><span class="frame-tag"><img src="assets/tag.svg" alt="" width="16" height="16">First light</span><time class="timecode" datetime="PT4S">00:04</time></div>
+              <div class="frame-overlay" data-frame="ridge" aria-hidden="true"><span class="frame-tag"><img src="assets/tag.svg" alt="" width="16" height="16">Ridgeline</span><time class="timecode" datetime="PT11S">00:11</time></div>
+              <div class="frame-overlay" data-frame="water" aria-hidden="true"><span class="frame-tag"><img src="assets/tag.svg" alt="" width="16" height="16">Reflection</span><time class="timecode" datetime="PT18S">00:18</time></div>
+            </div>
+            <div class="timeline">
+              <div class="ruler" aria-hidden="true"></div>
+              <div class="frames">
+                <input class="frame-radio" type="radio" id="frame-light" name="frame">
+                <label class="frame-choice" for="frame-light"><span>First light</span><time datetime="PT4S">00:04</time></label>
+                <input class="frame-radio" type="radio" id="frame-ridge" name="frame" checked>
+                <label class="frame-choice" for="frame-ridge"><span>Ridgeline</span><time datetime="PT11S">00:11</time></label>
+                <input class="frame-radio" type="radio" id="frame-water" name="frame">
+                <label class="frame-choice" for="frame-water"><span>Reflection</span><time datetime="PT18S">00:18</time></label>
+              </div>
+            </div>
+          </fieldset>
+          <figcaption id="demo-caption">Choose a tag to jump between sample frames.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="feature-strip">
+      <div class="wrap feature-row">
+          <article class="feature-item"><img class="invert-icon" src="assets/tag.svg" alt="" width="23" height="23"><div><h2>Tag it as you watch</h2><p>Add your own labels to individual frames.</p></div></article>
+          <article class="feature-item"><img class="invert-icon" src="assets/search.svg" alt="" width="23" height="23"><div><h2>Go straight to the moment</h2><p>Pick a search result to open its timestamp.</p></div></article>
+          <article class="feature-item"><img class="invert-icon" src="assets/shield-check.svg" alt="" width="23" height="23"><div><h2>Keep it local</h2><p>Tags and indexes travel with your library folder.</p></div></article>
+      </div>
+    </div>
+
+    <section class="wrap content-section split" id="tagging" aria-labelledby="tagging-title">
+      <div class="section-copy">
+        <h2 class="section-title" id="tagging-title">A library that remembers the moment.</h2>
+        <p>Browse long clips with a thumbnail strip. Give a frame a useful label and find it again across the library.</p>
+        <ul class="steps">
+            <li><strong>Tag</strong> Save a label at the current frame.</li>
+            <li><strong>Find</strong> Search your tags or filter the video list.</li>
+            <li><strong>Return</strong> Open the mark at its original timestamp.</li>
+        </ul>
+      </div>
+      <figure class="screenshot">
+        <a href="assets/library-en.webp"><img src="assets/library-en.webp" width="1900" height="1160" loading="lazy" alt="The Video Locator library with a video preview, thumbnail strip, manual tags, and saved marks"></a>
+        <figcaption>Video Locator library and manual marking.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap content-section split reversed" id="visual-search" aria-labelledby="visual-title">
+      <div class="section-copy">
+        <h2 class="section-title" id="visual-title">Describe the scene. Find the frame.</h2>
+        <p>With SigLIP 2, type a scene description in English or Chinese. Review the matching frames and jump straight to the one you want.</p>
+        <code class="demo-query" lang="en">snow-covered mountains</code>
+        <details class="details">
+          <summary>Models and requirements</summary>
+          <p>Lightweight mode works without Python. Visual search requires Python 3.14 and a visual index for the selected model.</p>
+          <p>Use built-in macOS Vision for common scenes and objects. Install SigLIP 2 and its inference runtime on demand for text-to-frame search.</p>
+          <a class="inline-link" href="https://github.com/ixiehao/VideoLocator#search-inside-videos-with-a-model">Read the setup guide</a>
+          <figure class="screenshot model-shot">
+            <a href="assets/models-runtimes-en.webp"><img src="assets/models-runtimes-en.webp" width="1900" height="1376" loading="lazy" alt="Models and Runtimes with Python 3.14, model choices, and inference runtime status"></a>
+          </figure>
+        </details>
+      </div>
+      <figure class="screenshot">
+        <a href="assets/visual-search-en.webp"><img src="assets/visual-search-en.webp" width="1900" height="1160" loading="lazy" alt="Visual search results for snow-covered mountains with a match open at 00:11"></a>
+        <figcaption>An actual search result, opened at 00:11.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap download-panel" id="download" aria-labelledby="download-title">
+      <div class="download-copy">
+        <h2 class="section-title" id="download-title">Start marking your footage.</h2>
+        <p>Use Video Locator for free. Frame analysis and search run locally. Tagging preserves the original video files.</p>
+      </div>
+      <div class="download-action">
+        <a class="button primary" href="https://github.com/ixiehao/VideoLocator/releases/latest"><img src="assets/download.svg" alt="" width="19" height="19">Download for Mac</a>
+        <p class="requirements">Apple silicon · macOS 14 or later</p>
+        <p class="requirements">Open the DMG and drag the app to Applications. The app is ad-hoc signed and has not been notarized by Apple.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-layout">
+      <a class="brand" href="./index.html"><img src="assets/video-locator.svg" alt="" width="37" height="37"><span>Video Locator</span></a>
+      <nav class="footer-links" aria-label="More links">
+        <a href="https://github.com/ixiehao/VideoLocator/releases/latest">Release notes and checksum</a>
+        <a href="https://github.com/ixiehao/VideoLocator/issues">Report an issue</a>
+        <a href="assets/TABLER-LICENSE.txt">Tabler Icons license</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

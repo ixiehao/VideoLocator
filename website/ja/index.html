@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1019">
+  <title>Video Locator — Mac用の無料動画タグ付けツール</title>
+  <meta name="description" content="Mac上の動画にタグを付け、タグや場面の内容で検索。見つけた場面へすぐに移動できます。Appleシリコン搭載Mac向けの無料アプリです。">
+  <link rel="canonical" href="https://ixiehao.github.io/VideoLocator/ja/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Video Locator — Mac用の無料動画タグ付けツール">
+  <meta property="og:description" content="Mac上の動画にタグを付け、タグや場面の内容で検索。見つけた場面へすぐに移動できます。Appleシリコン搭載Mac向けの無料アプリです。">
+  <meta property="og:url" content="https://ixiehao.github.io/VideoLocator/ja/">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:image" content="https://ixiehao.github.io/VideoLocator/assets/alpine-frame.webp">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/VideoLocator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/VideoLocator/zh/">
+  <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/VideoLocator/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/VideoLocator/">
+  <link rel="icon" type="image/svg+xml" href="../assets/video-locator.svg">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link button primary" href="#main">本文へ移動</a>
+  <header class="site-header">
+    <div class="wrap header-layout">
+      <a class="brand" href="./index.html"><img src="../assets/video-locator.svg" alt="" width="37" height="37"><span>Video Locator</span></a>
+      <nav class="site-nav" aria-label="メインナビゲーション">
+        <a href="#tagging">タグ付け</a>
+        <a href="#visual-search">場面検索</a>
+        <a href="#download">ダウンロード</a>
+      </nav>
+      <nav class="language-nav" aria-label="サイトの言語">
+        <a lang="en" hreflang="en" href="../index.html">English</a>
+        <a lang="zh-Hans" hreflang="zh-Hans" href="../zh/index.html">简体中文</a>
+        <a lang="ja" hreflang="ja" href="./index.html" aria-current="page">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="product-line">Mac用の無料動画タグ付けツール</p>
+          <h1 class="hero-title" id="hero-title">場面にタグを。<span>すぐに、あの場面へ。</span></h1>
+          <p class="hero-description">動画の気になる場面にタグを付けて、探したい場面へ移動。動画ライブラリはMac上に保存されます。</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/ixiehao/VideoLocator/releases/latest"><img src="../assets/download.svg" alt="" width="19" height="19">Mac版をダウンロード</a>
+            <a class="button secondary" href="https://github.com/ixiehao/VideoLocator">GitHubで見る</a>
+          </div>
+          <p class="requirements">Appleシリコン搭載Mac · macOS 14以降</p>
+        </div>
+
+        <figure class="frame-demo">
+          <fieldset class="frame-shell" aria-describedby="demo-caption">
+            <legend class="visually-hidden">場面タグのデモ</legend>
+            <div class="frame-view">
+              <picture>
+                <source srcset="../assets/alpine-frame-small.webp" media="(max-width: 580px)">
+                <img src="../assets/alpine-frame.webp" width="1672" height="941" fetchpriority="high" alt="朝日を浴びる雪山と高山の湖のサンプル映像">
+              </picture>
+              <div class="focus-box" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="frame-overlay" data-frame="light" aria-hidden="true"><span class="frame-tag"><img src="../assets/tag.svg" alt="" width="16" height="16">朝日</span><time class="timecode" datetime="PT4S">00:04</time></div>
+              <div class="frame-overlay" data-frame="ridge" aria-hidden="true"><span class="frame-tag"><img src="../assets/tag.svg" alt="" width="16" height="16">稜線</span><time class="timecode" datetime="PT11S">00:11</time></div>
+              <div class="frame-overlay" data-frame="water" aria-hidden="true"><span class="frame-tag"><img src="../assets/tag.svg" alt="" width="16" height="16">水鏡</span><time class="timecode" datetime="PT18S">00:18</time></div>
+            </div>
+            <div class="timeline">
+              <div class="ruler" aria-hidden="true"></div>
+              <div class="frames">
+                <input class="frame-radio" type="radio" id="frame-light" name="frame">
+                <label class="frame-choice" for="frame-light"><span>朝日</span><time datetime="PT4S">00:04</time></label>
+                <input class="frame-radio" type="radio" id="frame-ridge" name="frame" checked>
+                <label class="frame-choice" for="frame-ridge"><span>稜線</span><time datetime="PT11S">00:11</time></label>
+                <input class="frame-radio" type="radio" id="frame-water" name="frame">
+                <label class="frame-choice" for="frame-water"><span>水鏡</span><time datetime="PT18S">00:18</time></label>
+              </div>
+            </div>
+          </fieldset>
+          <figcaption id="demo-caption">タグを選ぶと、サンプルの場面が切り替わります。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="feature-strip">
+      <div class="wrap feature-row">
+          <article class="feature-item"><img class="invert-icon" src="../assets/tag.svg" alt="" width="23" height="23"><div><h2>見ながらタグ付け</h2><p>残したい場面に自分のタグを付けられます。</p></div></article>
+          <article class="feature-item"><img class="invert-icon" src="../assets/search.svg" alt="" width="23" height="23"><div><h2>その場面へ移動</h2><p>検索結果を選ぶと、該当する再生位置が開きます。</p></div></article>
+          <article class="feature-item"><img class="invert-icon" src="../assets/shield-check.svg" alt="" width="23" height="23"><div><h2>データはMac上に</h2><p>タグとインデックスは動画フォルダに保存されます。</p></div></article>
+      </div>
+    </div>
+
+    <section class="wrap content-section split" id="tagging" aria-labelledby="tagging-title">
+      <div class="section-copy">
+        <h2 class="section-title" id="tagging-title">残したい場面を、あとから探せる。</h2>
+        <p>サムネイルで長い動画を見渡し、気になった場面にタグを付けます。あとからタグでライブラリを検索できます。</p>
+        <ul class="steps">
+            <li><strong>付ける</strong> 現在の再生位置にタグを保存します。</li>
+            <li><strong>探す</strong> タグで検索し、動画リストを絞り込みます。</li>
+            <li><strong>戻る</strong> マークを選び、元の再生位置へ移動します。</li>
+        </ul>
+      </div>
+      <figure class="screenshot">
+        <a href="../assets/library-en.webp"><img src="../assets/library-en.webp" width="1900" height="1160" loading="lazy" alt="素材ライブラリ、動画プレビュー、サムネイル、手動タグ付けを表示した英語版のVideo Locator"></a>
+        <figcaption>素材ライブラリと手動タグ付けの画面（英語表示）。</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap content-section split reversed" id="visual-search" aria-labelledby="visual-title">
+      <div class="section-copy">
+        <h2 class="section-title" id="visual-title">場面の内容を入力して検索。</h2>
+        <p>SigLIP 2を追加すると、英語または中国語で場面を検索できます。サムネイルを選ぶと、見つかった位置へ移動します。</p>
+        <code class="demo-query" lang="en">snow-covered mountains</code>
+        <details class="details">
+          <summary>モデルと動作条件</summary>
+          <p>軽量モードはPython不要です。場面検索を使うには、Python 3.14と、選択したモデル用のインデックスが必要です。</p>
+          <p>一般的な場面や物体の検索にはmacOS Visionを利用できます。文章で検索するには、SigLIP 2と推論ランタイムを追加します。</p>
+          <a class="inline-link" href="https://github.com/ixiehao/VideoLocator#search-inside-videos-with-a-model">設定ガイドを見る</a>
+          <figure class="screenshot model-shot">
+            <a href="../assets/models-runtimes-en.webp"><img src="../assets/models-runtimes-en.webp" width="1900" height="1376" loading="lazy" alt="Python 3.14、モデルの選択、推論ランタイムの状態を表示する英語画面"></a>
+          </figure>
+        </details>
+      </div>
+      <figure class="screenshot">
+        <a href="../assets/visual-search-en.webp"><img src="../assets/visual-search-en.webp" width="1900" height="1160" loading="lazy" alt="雪山の検索結果のうち、00:11の場面を開いたVideo Locatorの英語画面"></a>
+        <figcaption>雪山を検索し、00:11の場面を開いた例（英語表示）。</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap download-panel" id="download" aria-labelledby="download-title">
+      <div class="download-copy">
+        <h2 class="section-title" id="download-title">動画にタグを付けてみる。</h2>
+        <p>Video Locatorは無料で使えます。場面の解析と検索はMac上で行われ、タグを付けても元の動画ファイルはそのままです。</p>
+      </div>
+      <div class="download-action">
+        <a class="button primary" href="https://github.com/ixiehao/VideoLocator/releases/latest"><img src="../assets/download.svg" alt="" width="19" height="19">Mac版をダウンロード</a>
+        <p class="requirements">Appleシリコン搭載Mac · macOS 14以降</p>
+        <p class="requirements">DMGを開き、アプリを「アプリケーション」にドラッグしてください。アプリはアドホック署名済みで、Appleの公証は受けていません。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-layout">
+      <a class="brand" href="./index.html"><img src="../assets/video-locator.svg" alt="" width="37" height="37"><span>Video Locator</span></a>
+      <nav class="footer-links" aria-label="関連リンク">
+        <a href="https://github.com/ixiehao/VideoLocator/releases/latest">リリース情報とチェックサム</a>
+        <a href="https://github.com/ixiehao/VideoLocator/issues">問題を報告</a>
+        <a href="../assets/TABLER-LICENSE.txt">Tabler Iconsのライセンス</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
