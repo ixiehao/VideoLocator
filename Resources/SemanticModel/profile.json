@@ -1,0 +1,6 @@
+{
+  "kind": "siglip2",
+  "engine": "siglip2-base-ba1f3b0-v1",
+  "minimum_cosine": 0.079,
+  "use_scene_evidence": true
+}

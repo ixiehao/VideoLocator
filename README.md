@@ -2,7 +2,7 @@
 
 Find the moment you need in your local video library. Browse and tag frames manually, or search indexed footage by describing what you want to see. Click a result to jump to its timestamp.
 
-[Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues)
+[Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues) · [简体中文](README.zh-CN.md)
 
 ![Video Locator library with a video selected, a frame preview, and manual tags](screenshots/library-en.png)
 
@@ -49,6 +49,10 @@ Video Locator has an experimental SigLIP 2 workflow that uses manually labeled e
 
 ![Models and Runtimes showing Python status, the Visual Search switch, and model choices](screenshots/models-runtimes-en.png)
 
+## Build from source
+
+Clone the `main` branch to build the macOS app. See the [build, packaging and test guide](docs/BUILDING.md). The `v0.3.95` tag records the first binary release. The open-source application is available on [`main`](https://github.com/ixiehao/VideoLocator/tree/main).
+
 ## Where your data stays
 
 Frame analysis, search, and tagging run on your Mac. Update checks contact GitHub, and optional component downloads contact their distribution providers. Screenshots above use synthetic footage in an isolated library.
@@ -56,3 +60,7 @@ Frame analysis, search, and tagging run on your Mac. Update checks contact GitHu
 The portable SQLite catalog, visual index, tags, and cover timestamps stay with the library. When moving a library, keep `VideoLocator.catalog.sqlite3` and any `VideoLocator.sqlite3` files alongside the videos. Tagging and indexing preserve the original video files.
 
 Icons by Tabler Icons, licensed under MIT. [Tabler Icons](https://github.com/tabler/tabler-icons/tree/v3.49.0)
+
+## License
+
+Video Locator is free and open source under the [MIT License](LICENSE). Third-party components retain their own licenses. [Third-party components](docs/BUILDING.md#third-party-components)

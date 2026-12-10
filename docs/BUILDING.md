@@ -1,0 +1,54 @@
+# Build Video Locator for macOS
+
+Video Locator uses Swift, SQLite and AVFoundation for its library, manual tags and native playback. The Python tools in `Index/` support optional visual search. The app is available under the [MIT License](../LICENSE).
+
+## Build the app
+
+Use an Apple silicon Mac with Xcode and the macOS SDK. The app targets macOS 14 and later. The public source was validated on macOS 27.2.1 with Apple Swift 6.4.2.
+
+```sh
+git clone https://github.com/ixiehao/VideoLocator.git
+cd VideoLocator
+sh build-app.sh
+```
+
+The build creates and ad-hoc signs `dist/Video Locator.app`. Open that app to use the library, preview and manual tagging. Run `VIDELOCATOR_RELEASE_REPOSITORY=ixiehao/VideoLocator sh build-app.sh` to configure the official GitHub update source.
+
+## Package a DMG
+
+Python 3.14 is used here as a build tool. Install the pinned packaging tools, then build and verify the disk image.
+
+```sh
+python3.14 -m venv .build/dmg-tools
+.build/dmg-tools/bin/python3 -m pip install -r Resources/Installer/requirements.txt
+sh build-app.sh
+sh package-trial.sh
+```
+
+The DMG and its `.sha256` file are written under `dist/`. The packaging script mounts the image to verify the Finder layout and the app signature. `PACKAGING_PYTHON` can point to a separate interpreter with the same packaging tools installed.
+
+## Run tests
+
+```sh
+swift test --disable-sandbox
+PYTHONPATH="$PWD/Index" python3.14 -B -m unittest discover -s Index/tests
+python3 .github/scripts/check-website.py
+```
+
+Use synthetic or licensed media for playback tests. FFmpeg and these environment variables enable media-dependent tests. See the [Swift tests](../Tests/VideoLibraryTests) for the fixture expectations.
+
+| Variable | Fixture |
+| --- | --- |
+| `VL_SCRUB_TEST_VIDEO` | H.264 MP4 of at least 20 seconds |
+| `VL_COVER_TEST_VIDEO` | MP4 with distinct colors across its timeline |
+| `VL_COMPATIBLE_SCRUB_TEST_VIDEO` | 24 fps WebM with distinct final frames |
+| `VL_RELIABILITY_FIXTURES` | Folder with `02-h264.mkv`, `03-vp9.webm`, `transport.mkv` and `audio-tail.webm` |
+| `VL_LONG_PREVIEW_FIXTURES` | Folder with `long-h264.mp4`, `long-h264.mkv` and `long-vp9.webm` |
+
+The optional inference dependencies can be configured under **Models & Runtimes**. If validating the Python tests against that installed runtime, include its dependency directory alongside `Index` in `PYTHONPATH`. See [index and component documentation](../Index/README.md).
+
+## Third-party components
+
+- Tabler Icons Outline v3.49.0 uses the MIT License. [Included license](../Resources/Tabler/LICENSE.txt)
+- The optional SigLIP 2 and Qwen model weights and inference dependencies are installed separately. Their sources and individual licenses are documented in the [visual search notice](../Resources/SemanticModel/NOTICE.md) and [action search notice](../Resources/ActionModel/NOTICE.md).
+- FFmpeg and ffprobe are optional external executables. Installed runtime components retain their upstream license files.
