@@ -4,7 +4,7 @@ Find the moment you need in your local video library. Browse and tag frames manu
 
 [Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues) · [简体中文](README.zh-CN.md)
 
-![Video Locator library with a video selected, a frame preview, and manual tags](screenshots/library-en.png)
+<img src="website/assets/library-en.webp" width="760" alt="Video Locator library with a video selected, a frame preview, and manual tags">
 
 ## Install
 
@@ -29,7 +29,7 @@ The list and grid sort by name by default. You can also sort by modification dat
 
 Matches depend on the model and sampled frames. Brief scenes may be missed, and similar scenes can appear in the results. Search is limited to footage indexed with the selected model.
 
-![Search Frames results for snow-covered mountains, with a matching timestamp selected](screenshots/visual-search-en.png)
+<img src="website/assets/visual-search-en.webp" width="760" alt="Search Frames results for snow-covered mountains, with a matching timestamp selected">
 
 ### Automatic tag suggestions
 
@@ -47,7 +47,7 @@ Video Locator has an experimental SigLIP 2 workflow that uses manually labeled e
 
 **Models & Runtimes** also accepts a compatible custom SigLIP 2 224 model with `image.onnx`, `text.onnx`, and `tokenizer.model`. After import, select the model and build its visual index. [Python for macOS](https://www.python.org/downloads/macos/) · [SigLIP 2 model card](https://huggingface.co/google/siglip2-base-patch16-224)
 
-![Models and Runtimes showing Python status, the Visual Search switch, and model choices](screenshots/models-runtimes-en.png)
+<img src="website/assets/models-runtimes-en.webp" width="760" alt="Models and Runtimes showing Python status, the Visual Search switch, and model choices">
 
 ## Build from source
 

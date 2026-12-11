@@ -14,10 +14,14 @@
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:locale:alternate" content="ja_JP">
-  <meta property="og:image" content="https://ixiehao.github.io/VideoLocator/assets/alpine-frame.webp">
-  <meta property="og:image:width" content="1672">
-  <meta property="og:image:height" content="941">
+  <meta property="og:image" content="https://ixiehao.github.io/VideoLocator/assets/share-zh.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Video Locator，适用于 Mac 的免费开源工具。标记画面，随时找回。">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://ixiehao.github.io/VideoLocator/assets/share-zh.png">
+  <meta name="twitter:image:alt" content="Video Locator，适用于 Mac 的免费开源工具。标记画面，随时找回。">
   <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/VideoLocator/">
   <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/VideoLocator/zh/">
   <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/VideoLocator/ja/">
@@ -62,8 +66,7 @@
             <legend class="visually-hidden">画面标记演示</legend>
             <div class="frame-view">
               <picture>
-                <source srcset="../assets/alpine-frame-small.webp" media="(max-width: 580px)">
-                <img src="../assets/alpine-frame.webp" width="1672" height="941" fetchpriority="high" alt="示例画面，晨光照在高山湖泊与雪峰上">
+                <img src="../assets/alpine-frame.webp" srcset="../assets/alpine-frame-small.webp 760w, ../assets/alpine-frame.webp 1360w" sizes="(max-width: 410px) calc(100vw - 30px), (max-width: 724px) calc(100vw - 44px), (max-width: 850px) 680px, (max-width: 1120px) calc(56.67vw - 52px), min(calc(54.3vw - 50px), 670px)" width="1360" height="766" fetchpriority="high" alt="示例画面，晨光照在高山湖泊与雪峰上">
               </picture>
               <div class="focus-box" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
               <div class="frame-overlay" data-frame="light" aria-hidden="true"><span class="frame-tag"><img src="../assets/tag.svg" alt="" width="16" height="16">晨光</span><time class="timecode" datetime="PT4S">00:04</time></div>
@@ -106,7 +109,7 @@
         </ul>
       </div>
       <figure class="screenshot">
-        <a href="../assets/library-en.webp"><img src="../assets/library-en.webp" width="1900" height="1160" loading="lazy" alt="Video Locator 英文界面示例，展示素材列表、视频预览、时间轴缩略图和手动标记"></a>
+        <a href="../assets/library-en.webp"><img src="../assets/library-en.webp" srcset="../assets/library-en-small.webp 760w, ../assets/library-en.webp 1280w" sizes="(max-width: 410px) calc(100vw - 30px), (max-width: 724px) calc(100vw - 44px), (max-width: 850px) 680px, (max-width: 1120px) calc(57.5vw - 37px), min(calc(57.5vw - 52px), 710px)" width="1280" height="782" loading="lazy" decoding="async" alt="Video Locator 英文界面示例，展示素材列表、视频预览、时间轴缩略图和手动标记"></a>
         <figcaption>素材库与手动标记，英文界面实拍。</figcaption>
       </figure>
     </section>
@@ -122,12 +125,12 @@
           <p>常见场景和物体可以用 macOS Vision 检索。按描述查找画面时，可按需安装 SigLIP 2 及其推理库。</p>
           <a class="inline-link" href="https://github.com/ixiehao/VideoLocator#search-inside-videos-with-a-model">查看配置指南</a>
           <figure class="screenshot model-shot">
-            <a href="../assets/models-runtimes-en.webp"><img src="../assets/models-runtimes-en.webp" width="1900" height="1376" loading="lazy" alt="模型与推理库的英文界面，展示 Python 3.14、模型选择和推理库状态"></a>
+            <a href="../assets/models-runtimes-en.webp"><img src="../assets/models-runtimes-en.webp" srcset="../assets/models-runtimes-en-small.webp 760w, ../assets/models-runtimes-en.webp 1080w" sizes="(max-width: 410px) calc(100vw - 30px), (max-width: 724px) calc(100vw - 44px), (max-width: 850px) 680px, (max-width: 1120px) calc(37.5vw - 24px), min(calc(37.5vw - 34px), 465px)" width="1080" height="782" loading="lazy" decoding="async" alt="模型与推理库的英文界面，展示 Python 3.14、模型选择和推理库状态"></a>
           </figure>
         </details>
       </div>
       <figure class="screenshot">
-        <a href="../assets/visual-search-en.webp"><img src="../assets/visual-search-en.webp" width="1900" height="1160" loading="lazy" alt="英文界面中的雪山检索结果，选中并打开 00:11 的命中画面"></a>
+        <a href="../assets/visual-search-en.webp"><img src="../assets/visual-search-en.webp" srcset="../assets/visual-search-en-small.webp 760w, ../assets/visual-search-en.webp 1280w" sizes="(max-width: 410px) calc(100vw - 30px), (max-width: 724px) calc(100vw - 44px), (max-width: 850px) 680px, (max-width: 1120px) calc(57.5vw - 37px), min(calc(57.5vw - 52px), 710px)" width="1280" height="782" loading="lazy" decoding="async" alt="英文界面中的雪山检索结果，选中并打开 00:11 的命中画面"></a>
         <figcaption>雪山检索实拍，定位到 00:11。</figcaption>
       </figure>
     </section>
