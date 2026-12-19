@@ -1,0 +1,44 @@
+# Build outputs, packaging and local Swift state
+/.build/
+/.swiftpm/
+/dist/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.dSYM/
+
+# Local maintenance archives: QA evidence, release archives, dSYMs and private notes
+/维护记录/
+
+# Local media libraries, SQLite catalogs and scan state
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+.VideoLocator.*
+
+# Locally imported model weights and inference runtimes
+*.onnx
+*.safetensors
+*.gguf
+*.mlmodel
+*.mlpackage/
+*.mlmodelc/
+
+# Python caches, virtual environments and local configuration
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+
+# Logs and temporary editor files
+*.log
+*.tmp
+*.swp
+*~
+.DS_Store

@@ -1,0 +1,106 @@
+{
+  "model": {
+    "source": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/tree/ba1f3b0843f24bc5417d38e19c37b287d719b2f4",
+    "profile": {
+      "kind": "siglip2",
+      "engine": "siglip2-base-ba1f3b0-v1",
+      "minimum_cosine": 0.079,
+      "use_scene_evidence": true
+    },
+    "files": [
+      {
+        "file": "image.onnx",
+        "bytes": 94553333,
+        "upstream_name": "vision_model_quantized.onnx",
+        "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/ba1f3b0843f24bc5417d38e19c37b287d719b2f4/onnx/vision_model_quantized.onnx",
+        "sha256": "5f2b401c1a4fc095702a5d45348e17ad46c4f87064085365b43c6e8eaa5c0070"
+      },
+      {
+        "file": "text.onnx",
+        "bytes": 283438275,
+        "upstream_name": "text_model_int8.onnx",
+        "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/ba1f3b0843f24bc5417d38e19c37b287d719b2f4/onnx/text_model_int8.onnx",
+        "sha256": "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400"
+      },
+      {
+        "file": "tokenizer.model",
+        "bytes": 4241003,
+        "upstream_name": "tokenizer.model",
+        "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/ba1f3b0843f24bc5417d38e19c37b287d719b2f4/tokenizer.model",
+        "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+      }
+    ]
+  },
+  "libraries": [
+    {
+      "name": "ONNX Runtime",
+      "version": "1.27.0",
+      "detail": "执行图像与文本模型",
+      "file": "onnxruntime-1.27.0-cp314-cp314-macosx_14_0_arm64.whl",
+      "sha256": "0874edc171f470fc4dd2bbb60bc0989612ed1a8b89b365cda016630a93227f13",
+      "bytes": 18433941,
+      "url": "https://files.pythonhosted.org/packages/3a/37/48ab79c39b58a7c9f6f5aac1fa0ff2b993eb2643393d6ed9e839ddb6f347/onnxruntime-1.27.0-cp314-cp314-macosx_14_0_arm64.whl",
+      "source": "https://pypi.org/project/onnxruntime/1.27.0/"
+    },
+    {
+      "name": "NumPy",
+      "version": "2.5.1",
+      "detail": "向量计算与匹配排序",
+      "file": "numpy-2.5.1-cp314-cp314-macosx_14_0_arm64.whl",
+      "sha256": "efd736408cc97c79b9e6917338dfc8f06013b2274f992e96b1d9a81a71e2a2c2",
+      "bytes": 5335944,
+      "url": "https://files.pythonhosted.org/packages/b5/59/2b844c7a6e9deff69b404a66221e1542937734f65d5e6e39411876053862/numpy-2.5.1-cp314-cp314-macosx_14_0_arm64.whl",
+      "source": "https://pypi.org/project/numpy/2.5.1/"
+    },
+    {
+      "name": "Pillow",
+      "version": "12.2.0",
+      "detail": "帧图像解码与缩放",
+      "file": "pillow-12.2.0-cp314-cp314-macosx_11_0_arm64.whl",
+      "sha256": "80b2da48193b2f33ed0c32c38140f9d3186583ce7d516526d462645fd98660ae",
+      "bytes": 4695386,
+      "url": "https://files.pythonhosted.org/packages/ba/8c/1a9e46228571de18f8e28f16fabdfc20212a5d019f3e3303452b3f0a580d/pillow-12.2.0-cp314-cp314-macosx_11_0_arm64.whl",
+      "source": "https://pypi.org/project/pillow/12.2.0/"
+    },
+    {
+      "name": "SentencePiece",
+      "version": "0.2.1",
+      "detail": "中文搜索词分词",
+      "file": "sentencepiece-0.2.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "sha256": "c83b85ab2d6576607f31df77ff86f28182be4a8de6d175d2c33ca609925f5da1",
+      "bytes": 1253670,
+      "url": "https://files.pythonhosted.org/packages/ea/99/bbe054ebb5a5039457c590e0a4156ed073fb0fe9ce4f7523404dd5b37463/sentencepiece-0.2.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "source": "https://pypi.org/project/sentencepiece/0.2.1/"
+    },
+    {
+      "name": "Protobuf",
+      "version": "7.35.1",
+      "detail": "ONNX Runtime 依赖",
+      "file": "protobuf-7.35.1-cp310-abi3-macosx_10_9_universal2.whl",
+      "sha256": "24f857477359a85c0c235261b8ba905fd51b2562f4a64ca1df5473f29850cbf6",
+      "bytes": 433226,
+      "url": "https://files.pythonhosted.org/packages/10/03/8aeeb7458d22546bf64b5250ca1daeb5ff757d900e8e4a7476c6f0db843e/protobuf-7.35.1-cp310-abi3-macosx_10_9_universal2.whl",
+      "source": "https://pypi.org/project/protobuf/7.35.1/"
+    },
+    {
+      "name": "FlatBuffers",
+      "version": "25.12.19",
+      "detail": "ONNX Runtime 依赖",
+      "file": "flatbuffers-25.12.19-py2.py3-none-any.whl",
+      "sha256": "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4",
+      "bytes": 26661,
+      "url": "https://files.pythonhosted.org/packages/e8/2d/d2a548598be01649e2d46231d151a6c56d10b964d94043a335ae56ea2d92/flatbuffers-25.12.19-py2.py3-none-any.whl",
+      "source": "https://pypi.org/project/flatbuffers/25.12.19/"
+    },
+    {
+      "name": "Packaging",
+      "version": "26.2",
+      "detail": "ONNX Runtime 依赖",
+      "file": "packaging-26.2-py3-none-any.whl",
+      "sha256": "5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e",
+      "bytes": 100195,
+      "url": "https://files.pythonhosted.org/packages/df/b2/87e62e8c3e2f4b32e5fe99e0b86d576da1312593b39f47d8ceef365e95ed/packaging-26.2-py3-none-any.whl",
+      "source": "https://pypi.org/project/packaging/26.2/"
+    }
+  ]
+}

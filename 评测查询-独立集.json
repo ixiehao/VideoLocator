@@ -1,0 +1,15 @@
+[
+  {"query":"草地上站着一只兔子","expected":[["Big-Buck-Bunny-Trailer.mp4",10,12.5],["Big-Buck-Bunny-Trailer.mp4",13.5,16.5]]},
+  {"query":"紫色蝴蝶在空中","expected":[["Big-Buck-Bunny-Trailer.mp4",24,26.5]]},
+  {"query":"草地上一棵树的树洞","expected":[["Big-Buck-Bunny-Trailer.mp4",4,6]]},
+  {"query":"云雾从山峰之间流过","expected":[["Spring.mp4",14,28.5],["Spring.mp4",61,66]]},
+  {"query":"一只棕色的狗趴在草丛里","expected":[["Spring.mp4",29,34]]},
+  {"query":"女孩举着木杖","expected":[["Spring.mp4",47,59],["Spring.mp4",81,90]]},
+  {"query":"女孩蹲下来和小狗互动","expected":[["Spring.mp4",38,47]]},
+  {"query":"黑暗里有一个圆形的机械孔洞","expected":[["Elephants-Dream.mp4",29.5,35.5]]},
+  {"query":"微光下交错缠绕的电线","expected":[["Elephants-Dream.mp4",7,20.5],["Elephants-Dream.mp4",53,60.5]]},
+  {"query":"人脸特写","expected":[["Elephants-Dream.mp4",59.5,67],["Spring.mp4",47,59]]},
+  {"query":"海边日落","expected":[]},
+  {"query":"有人骑自行车","expected":[]},
+  {"query":"蓝色的地铁列车驶入站台","expected":[]}
+]

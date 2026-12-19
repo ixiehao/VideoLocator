@@ -1,0 +1,14 @@
+[
+  {"query":"白雪覆盖的山", "expected":[["Sintel-trailer.mp4",1,9]]},
+  {"query":"雪地里有人", "expected":[["Sintel-trailer.mp4",1,9],["Sintel-trailer.mp4",15.5,18.5]]},
+  {"query":"一大片沙丘", "expected":[["Sintel-trailer.mp4",35,41.5]]},
+  {"query":"远处的城市天际线", "expected":[["Sintel-trailer.mp4",23,26],["Tears-of-Steel.mp4",22.8,29.8]]},
+  {"query":"带高塔的画面", "expected":[["Sintel-trailer.mp4",23,26],["Sintel-trailer.mp4",32,36],["Tears-of-Steel.mp4",22.8,29.8]]},
+  {"query":"人脸特写", "expected":[["Sintel-trailer.mp4",11,16],["Sintel-trailer.mp4",21,24],["Sintel-trailer.mp4",29,32],["Tears-of-Steel.mp4",12,19.5]]},
+  {"query":"两个人在室内", "expected":[["Tears-of-Steel.mp4",5.5,11.5]]},
+  {"query":"有显示屏的画面", "expected":[["Tears-of-Steel.mp4",0,11.5]]},
+  {"query":"飞龙", "expected":[["Sintel-trailer.mp4",25,36]]},
+  {"query":"有人举剑", "expected":[["Sintel-trailer.mp4",7,9],["Sintel-trailer.mp4",25,32]]},
+  {"query":"海边日落", "expected":[]},
+  {"query":"有人骑自行车", "expected":[]}
+]
