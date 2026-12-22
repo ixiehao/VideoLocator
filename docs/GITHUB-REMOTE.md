@@ -1,33 +1,32 @@
 # GitHub 远端与发布对接说明
 
-本说明列出 Video Locator 本地 Git 基线与 GitHub 对接所需的步骤。本地提交、测试和整理文档不代表获得远端操作授权；下方「待授权操作」在用户明确授权前不得执行。
+本说明记录 Video Locator 的 Git 基线、`main` 推送经过与后续 GitHub 对接步骤。本地提交、测试和整理文档不代表获得新的远端操作授权；下方「待授权操作」在用户明确授权前不得执行。
 
-## 当前本地基线
+## 当前本地与远端状态
 
-- 仓库根目录：工作区的 `VideoLocator/`，默认分支 `main`。
-- 已初始化本地 Git 并提交当前源码基线；提交号以 `git log -1 --oneline` 为准。
-- 尚未配置 `origin`，也没有本地 tag。不要执行 `git push`、创建 Release、修改仓库设置或上传任何文件。
-- 公开文档指向的预期仓库是 `https://github.com/ixiehao/VideoLocator`，官网是 `https://ixiehao.github.io/VideoLocator/`；README 和构建文档还引用既有 `v0.3.95` 发布与标签。接入前先确认远端现状，避免覆盖已有历史。
-- `.gitignore` 已排除构建和打包产物（`.build/`、`dist/`）、本地维护记录与 dSYM（`维护记录/`）、本机素材库索引（`*.sqlite3`、`.VideoLocator.*`）、导入的模型与运行时权重、Python 缓存及 `.DS_Store`。`dist/` 当前约 295 MiB、`维护记录/` 约 85 MiB，均不入库。
+- 仓库根目录：工作区的 `VideoLocator/`，默认分支 `main`，已配置远端 `origin` 为 `https://github.com/ixiehao/VideoLocator.git`，本地 `main` 跟踪 `origin/main`。
+- 远端历史：2026-12-10 至 2026-12-11 的公开提交（从 `v0.3.95` 发布提交 `632c95b` 到 `1a54df6 Optimize website and README images`）。标签 `v0.3.95` 仍指向原提交，未移动。
+- 本地基线：`ecd1cc4 初始化 VideoLocator 源码基线`（2026-12-19）。它与远端 `main` 没有共同祖先，内容领先远端（关于窗口、公开首页稿与英文截图、图标与本地化更新等 39 个文件差异）。
+- 合并与推送：2026-12-22 在本地以「保留本地内容」的方式合并远端 `main`（`git merge --allow-unrelated-histories -X ours origin/main`，并移除 5 个远端独有、本地基线已弃用的 Tabler SVG，使合并后的树与已测试提交一致），生成合并提交 `ef548c9`（父提交为本地 `084cd14` 与远端 `1a54df6`），随后普通快进推送 `1a54df6..ef548c9`。其中 `084cd14` 是性能与界面优化提交。
+- 不要强推或改写 `main` 的已公开历史，也不要移动已发布的 `v0.3.95` 标签；后续同步统一用合并或变基后快进推送。
+- 公开文档指向的仓库是 `https://github.com/ixiehao/VideoLocator`，官网是 `https://ixiehao.github.io/VideoLocator/`。
+- `.gitignore` 已排除构建和打包产物（`.build/`、`dist/`）、本地维护记录与 dSYM（`维护记录/`）、本机素材库索引（`*.sqlite3`、`.VideoLocator.*`）、导入的模型与运行时权重、Python 缓存及 `.DS_Store`。`dist/` 与 `维护记录/` 不入库。
 
 ## 待授权操作
 
-以下操作均需用户明确同意后再执行；涉及远端的操作还需用户提供可用的 GitHub 登录凭据（由本机凭据助手或 `gh auth` 管理，不写入仓库文件）。
+以下操作均需用户明确同意后再执行；涉及远端设置、发布或对外内容的改动，执行前先核对现状与凭据（由本机凭据助手或 `gh auth` 管理，不写入仓库文件）。
 
 | 序号 | 操作 | 说明 |
 | --- | --- | --- |
-| 1 | 确认远端仓库 | 若 `ixiehao/VideoLocator` 尚不存在，需先决定可见性与归属，再创建空仓库；若已存在，核对默认分支、现有提交、标签和 Releases。 |
-| 2 | 配置远端 | 获准后执行 `git remote add origin https://github.com/ixiehao/VideoLocator.git` 并 `git fetch origin`，先比较远端历史。 |
-| 3 | 首次推送 | 本地是新建的独立历史，若远端已有提交，`git push -u origin main` 会被拒绝。此时停止并交由用户决定；不要强推，不要覆盖既有 `v0.3.95` 标签或发布。 |
-| 4 | 仓库设置与 GitHub Pages | 确认描述、主页、主题、社交预览、分支保护及 Pages 发布来源。`website/` 由 `.github/workflows/pages.yml` 在 `main` 分支的页面或工作流变更时验证并部署；Pages 是否已启用及权限需在仓库设置中核对。 |
-| 5 | 版本与标签 | `build-app.sh` 当前版本为 0.3.95（构建号 98），与既有 `v0.3.95` 发布对应。新版本须先递增版本和构建号，不替换已发布标签。 |
-| 6 | 正式构建与安装包 | 执行 `VIDELOCATOR_RELEASE_REPOSITORY=ixiehao/VideoLocator sh build-app.sh`；配置打包 Python 后执行 `sh package-trial.sh`，生成 `dist/VideoLocator-<版本>-Mac-AppleSilicon.dmg` 与 `.sha256`。 |
-| 7 | 创建 GitHub Release | 使用对应 `v<版本>` 标签发布正式安装包与校验文件，按实际发布类型标注预览或正式，写明仅支持 Apple Silicon、macOS 14 及以上、ad-hoc 签名且未公证。`dist/` 里的组件压缩包与校验文件是否随 Release 公开，需先核对既有发布安排和许可后决定。 |
-| 8 | 同步公开首页稿 | `docs/distribution/README.md` 是公开仓库首页稿；发布后如需同步到 GitHub 文档仓库，需单独授权。 |
+| 1 | 仓库设置与 GitHub Pages | 描述、主页、主题、社交预览、分支保护及 Pages 发布来源仍待核对与授权（Pages 是否已启用尚未检查）。`website/` 由 `.github/workflows/pages.yml` 在 `main` 分支的页面或工作流变更时验证并部署。 |
+| 2 | 版本与标签 | `build-app.sh` 当前版本为 0.3.95（构建号 98），与既有 `v0.3.95` 发布对应。新版本须先递增版本和构建号，不替换已发布标签。 |
+| 3 | 正式构建与安装包 | 执行 `VIDELOCATOR_RELEASE_REPOSITORY=ixiehao/VideoLocator sh build-app.sh`；配置打包 Python 后执行 `sh package-trial.sh`，生成 `dist/VideoLocator-<版本>-Mac-AppleSilicon.dmg` 与 `.sha256`。 |
+| 4 | 创建 GitHub Release | 使用对应 `v<版本>` 标签发布正式安装包与校验文件，按实际发布类型标注预览或正式，写明仅支持 Apple Silicon、macOS 14 及以上、ad-hoc 签名且未公证。`dist/` 里的组件压缩包与校验文件是否随 Release 公开，需先核对既有发布安排和许可后决定。 |
+| 5 | 同步公开首页稿 | `docs/distribution/README.md` 是公开仓库首页稿；发布后如需同步到 GitHub 文档仓库，需单独授权。 |
 
 ## 推送前检查
 
-1. **仓库状态**：确认 `git status --short --branch` 干净、`git log -1 --oneline` 为预期基线；检查 `git diff --check`。
+1. **仓库状态**：确认 `git status --short --branch` 干净、`git log -1 --oneline` 为预期提交；检查 `git diff --check`。
 2. **公开范围**：检查待提交差异，确认不含个人路径、账号、令牌、真实素材、本机索引、缓存、模型权重或测试日志。`.gitignore` 不替代人工检查。
 3. **回归验证**：按 [维护文档](README.md) 与 [BUILDING.md](BUILDING.md) 运行验证，记录环境与实际结果。
    - `swift test --disable-sandbox`
