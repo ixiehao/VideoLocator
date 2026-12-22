@@ -8,15 +8,138 @@ struct Tabler: View {
     var size: CGFloat = 16
 
     var body: some View {
-        if let url = Bundle.main.resourceURL?.appendingPathComponent("Tabler/tabler-\(name).svg"),
-           let icon = NSImage(contentsOf: url) {
-            Image(nsImage: icon)
-                .resizable()
-                .renderingMode(.template)
-                .scaledToFit()
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
+        Group {
+            if let icon = TablerIcons.image(named: name) {
+                Image(nsImage: icon)
+                    .resizable()
+                    .renderingMode(.template)
+                    .scaledToFit()
+            } else {
+                // A missing resource must never collapse the control into an
+                // empty hit target; fall back to the matching system symbol.
+                Image(systemName: TablerIcons.symbol(named: name))
+                    .resizable()
+                    .scaledToFit()
+            }
         }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Outline icons ship as SVG resources. Decoding them from disk on every body
+/// evaluation costs a file read per icon, and lists or grids can show dozens
+/// at once, so decoded images are cached by name (missing names included).
+enum TablerIcons {
+    private final class Entry {
+        let image: NSImage?
+        init(_ image: NSImage?) { self.image = image }
+    }
+
+    private static let cache = NSCache<NSString, Entry>()
+
+    static func image(named name: String) -> NSImage? {
+        let key = name as NSString
+        if let cached = cache.object(forKey: key) { return cached.image }
+        let image = load(named: name)
+        cache.setObject(Entry(image), forKey: key)
+        return image
+    }
+
+    private static func load(named name: String) -> NSImage? {
+        guard !name.isEmpty,
+              name.unicodeScalars.allSatisfy({ $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "-") }),
+              let url = Bundle.main.resourceURL?.appendingPathComponent("Tabler/tabler-\(name).svg") else {
+            return nil
+        }
+        return NSImage(contentsOf: url)
+    }
+
+    static func symbol(named name: String) -> String {
+        switch name {
+        case "adjustments-horizontal": return "slider.horizontal.3"
+        case "arrows-maximize": return "arrow.up.left.and.arrow.down.right"
+        case "calendar": return "calendar"
+        case "check": return "checkmark"
+        case "chevron-left": return "chevron.left"
+        case "chevron-right": return "chevron.right"
+        case "circle-check": return "checkmark.circle"
+        case "copy": return "doc.on.doc"
+        case "download": return "arrow.down.circle"
+        case "edit": return "pencil"
+        case "file-export": return "square.and.arrow.up"
+        case "file-import": return "square.and.arrow.down"
+        case "folder": return "folder"
+        case "folder-down": return "folder.badge.minus"
+        case "folder-minus": return "folder.badge.minus"
+        case "folder-plus": return "folder.badge.plus"
+        case "info-circle": return "info.circle"
+        case "layout-grid": return "square.grid.2x2"
+        case "layout-sidebar-left-collapse": return "sidebar.left"
+        case "layout-sidebar-left-expand": return "sidebar.left"
+        case "layout-sidebar-right-collapse": return "sidebar.right"
+        case "layout-sidebar-right-expand": return "sidebar.right"
+        case "list": return "list.bullet"
+        case "movie": return "film"
+        case "photo": return "photo"
+        case "photo-spark": return "photo.badge.plus"
+        case "player-pause": return "pause.fill"
+        case "player-play": return "play.fill"
+        case "plus": return "plus"
+        case "refresh": return "arrow.clockwise"
+        case "scan": return "viewfinder"
+        case "search": return "magnifyingglass"
+        case "stack-2": return "square.stack"
+        case "tag": return "tag"
+        case "trash": return "trash"
+        case "volume": return "speaker.wave.2.fill"
+        case "volume-off": return "speaker.slash.fill"
+        case "x": return "xmark"
+        default: return "circle"
+        }
+    }
+}
+
+/// Pointer feedback for rows and tiles. The hover state lives inside this
+/// modifier so moving the pointer only redraws the row under it.
+private struct HoverRowBackground: ViewModifier {
+    var cornerRadius: CGFloat = 8
+    var enabled = true
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(hovering && enabled ? LibraryPalette.hoverFill : Color.clear,
+                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+    }
+}
+
+/// Hover outline for compact chips whose fill already carries meaning
+/// (tag colours, selected state). Keeps the layout untouched so wrapping
+/// chips, grids and popovers do not reflow on hover.
+private struct HoverRing<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var enabled = true
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(shape.strokeBorder(LibraryPalette.accent.opacity(hovering && enabled ? 0.55 : 0), lineWidth: 1)
+                .allowsHitTesting(false))
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+    }
+}
+
+extension View {
+    func hoverRowBackground(cornerRadius: CGFloat = 8, enabled: Bool = true) -> some View {
+        modifier(HoverRowBackground(cornerRadius: cornerRadius, enabled: enabled))
+    }
+
+    func hoverRing<S: InsettableShape>(_ shape: S, enabled: Bool = true) -> some View {
+        modifier(HoverRing(shape: shape, enabled: enabled))
     }
 }
 
@@ -34,26 +157,44 @@ struct LibraryActionLabel: View {
 struct LibraryButtonStyle: ButtonStyle {
     enum Emphasis { case primary, secondary }
     var emphasis: Emphasis = .secondary
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.controlSize) private var controlSize
 
     func makeBody(configuration: Configuration) -> some View {
+        LibraryButtonBody(configuration: configuration, emphasis: emphasis)
+    }
+}
+
+private struct LibraryButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let emphasis: LibraryButtonStyle.Emphasis
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.controlSize) private var controlSize
+    @State private var hovering = false
+
+    var body: some View {
         let destructive = configuration.role == .destructive
         let primary = emphasis == .primary
+        let small = controlSize == .small || controlSize == .mini
         let foreground: Color = primary ? .white : destructive ? .red : .primary
-        let fill: Color = primary ? LibraryPalette.primaryAction : LibraryPalette.surface
-        let height: CGFloat = controlSize == .small || controlSize == .mini ? 27 : 32
+        let active = hovering && isEnabled
+        let fill: Color = primary
+            ? LibraryPalette.primaryAction.opacity(active ? 0.88 : 1)
+            : (active ? LibraryPalette.hoverFill : LibraryPalette.surface)
+        let border: Color = primary ? .clear
+            : destructive ? Color.red.opacity(active ? 0.6 : 0.35)
+            : (active ? LibraryPalette.accent.opacity(0.45) : LibraryPalette.rule)
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         return configuration.label
-            .font(.system(size: controlSize == .small || controlSize == .mini ? 12 : 13, weight: .medium))
+            .font(.system(size: small ? 12 : 13, weight: .medium))
             .lineLimit(1)
             .padding(.horizontal, 11)
-            .frame(minHeight: height)
+            .frame(minHeight: small ? 27 : 32)
             .foregroundStyle(foreground)
             .background(fill, in: shape)
-            .overlay(shape.strokeBorder(primary ? Color.clear : (destructive ? Color.red.opacity(0.35) : LibraryPalette.rule)))
+            .overlay(shape.strokeBorder(border))
             .opacity(!isEnabled ? 0.48 : configuration.isPressed ? 0.72 : 1)
             .contentShape(shape)
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
     }
 }
 
@@ -532,13 +673,15 @@ struct ThumbnailImage: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                LibraryPalette.canvas
                 if let image {
+                    LibraryPalette.canvas
                     Image(nsImage: image).resizable()
                         .scaledToFit()
                 } else {
-                    Tabler(name: "movie", size: min(18, proxy.size.height * 0.52))
-                        .foregroundStyle(.secondary)
+                    LinearGradient(colors: [LibraryPalette.canvas, LibraryPalette.hoverFill],
+                                   startPoint: .top, endPoint: .bottom)
+                    Tabler(name: "movie", size: min(18, proxy.size.height * 0.5))
+                        .foregroundStyle(.tertiary)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)

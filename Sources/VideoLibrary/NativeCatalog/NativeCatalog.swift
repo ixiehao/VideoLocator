@@ -109,7 +109,11 @@ final class NativeCatalog: @unchecked Sendable {
         }
         let exclusive = ["init", "remove-source", "clear-index", "clear-previews"].contains(args.command)
         let result = try withLock("storage.lock", shared: !exclusive) {
-            try route(args, input: input, progress: progress, cancelled: cancelled)
+            // A request cancelled while waiting for the registry lock must not
+            // start browsing after the lock is released; it would compete with
+            // the live request for the same library databases.
+            try Task.checkCancellation()
+            return try route(args, input: input, progress: progress, cancelled: cancelled)
         }
         return try JSONSerialization.data(withJSONObject: result, options: [.fragmentsAllowed])
     }

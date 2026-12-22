@@ -159,6 +159,11 @@ final class LibraryStore: ObservableObject {
     private var pageRequest: PageRequest?
     private var pendingPageRefresh: PageLoad?
     private var recentFirstPages: [CatalogPage] = []
+    // A first page can become visible before the full registry listing has
+    // been enumerated. Selected-only responses merge into the sources already
+    // on screen, so they are only safe once a complete listing has arrived;
+    // otherwise an early library switch would drop libraries not yet listed.
+    private var hasCompleteSourceList = false
     private var requestedPage = 0
     private var previewTask: Task<Void, Never>?
     private let markingDisk = MarkingDiskKeepAlive()
@@ -738,7 +743,7 @@ final class LibraryStore: ObservableObject {
         let publishFirstPage = catalog.testDatabase == nil && args.first == "browse"
             && results.sources.isEmpty && selectedFolder == nil && selectedVideo == nil
         let selectedOnly = reason != .refreshCatalog && requestedFolder != nil && catalog.testDatabase == nil
-            && (args.first == "browse" || args.first == "mark-search")
+            && hasCompleteSourceList && (args.first == "browse" || args.first == "mark-search")
         let requestArgs = selectedOnly ? [args[0], "--selected-page-only"] + args.dropFirst() : args
         let cacheable = catalog.testDatabase == nil && args.first == "browse" && page == 0 && searchTerm.isEmpty
             && (searchMode == .marks || (days == 0 && !indexedOnly)) && !favoritesOnly && pictureIndexScope == nil
@@ -783,6 +788,8 @@ final class LibraryStore: ObservableObject {
                     let updated = value.sources
                     value.sources = (registeredSources.filter { $0.id != requestedFolder } + updated)
                         .sorted { $0.root < $1.root }
+                } else {
+                    hasCompleteSourceList = true
                 }
                 if let scanPreview { value.sources.append(scanPreview.source) }
                 if publishFirstPage, selectedFolder != nil, markRevision != markResultRevision {

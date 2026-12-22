@@ -354,15 +354,19 @@ def find(db, query, source, page, days, directory=PROFILE, group_by_video=False,
         scene_evidence = {(row["asset_id"], row["hit_time"]): row["score"] for row in scenes["videos"]}
     cutoff = time.time_ns() - days * 86400 * 1_000_000_000 if days > 0 else 0
     favorite_sql, favorite_args = favorite_filter(favorites_only)
-    filters = (source, source, cutoff, *favorite_args, model.engine)
+    source_sql = "" if source is None else "AND source_id = ?"
+    source_args = () if source is None else (source,)
+    filters = (model.engine, *source_args, cutoff, *favorite_args, model.engine)
     cursor = db.execute(
         f"""
-        WITH paths AS (
+        WITH targets AS (
+            SELECT DISTINCT asset_id FROM embedding_frames WHERE engine = ?
+        ), paths AS (
             SELECT *, row_number() OVER (
                 PARTITION BY asset_id ORDER BY modified_ns DESC, source_id, relative_path
             ) AS position
-            FROM locations WHERE last_state = 'present' AND (? IS NULL OR source_id = ?)
-                AND modified_ns >= ? {favorite_sql}
+            FROM locations WHERE last_state = 'present' AND asset_id IN (SELECT asset_id FROM targets)
+                {source_sql} AND modified_ns >= ? {favorite_sql}
         )
         SELECT l.asset_id, l.source_id, s.root AS folder, l.relative_path, a.size_bytes,
                l.modified_ns, l.changed_ns, l.device, l.inode, f.time AS hit_time,

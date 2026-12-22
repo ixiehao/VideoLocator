@@ -505,12 +505,24 @@ def browse(db, query, source, page, days=0, indexed=False, model_dir=None, embed
         embedding_engine = embedding_search.profile(model_dir)["engine"]
     engine = embedding_engine or visual_catalog.ENGINE
     visual = embedding_search.has_embeddings(db) if embedding_engine else visual_catalog.is_ready(db)
-    match = "last_state = 'present' AND instr(search_path, ?) AND (? IS NULL OR source_id = ?)"
+    # Bind only the conditions in use so the planner can keep index ranges when
+    # the query is empty or a source is selected.
+    conditions = ["last_state = 'present'"]
+    filters = []
+    term = normalized(query)
+    if term:
+        conditions.append("instr(search_path, ?)")
+        filters.append(term)
+    if source is not None:
+        conditions.append("source_id = ?")
+        filters.append(source)
     cutoff = time.time_ns() - days * 86400 * 1_000_000_000 if days > 0 else 0
-    match += " AND modified_ns >= ?"
-    filters = (normalized(query), source, source, cutoff)
+    conditions.append("modified_ns >= ?")
+    filters.append(cutoff)
+    match = " AND ".join(conditions)
     if indexed:
         match += " AND v.asset_id IS NOT NULL" if visual else " AND 0"
+    filters = tuple(filters)
     table = "embedding_assets" if embedding_engine else "visual_assets"
     join = f"LEFT JOIN {table} v ON v.asset_id = l.asset_id AND v.engine = ?" if visual else ""
     join_filters = (engine,) if visual else ()

@@ -305,11 +305,7 @@ struct TagLibraryView: View {
             .padding(.vertical, 3)
         }
         .padding(.leading, 6).padding(.trailing, 2).frame(minHeight: 34)
-        .background(selectedTags.contains(tag) ? LibraryPalette.accentFill : LibraryPalette.surface,
-                    in: RoundedRectangle(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7)
-            .strokeBorder(selectedTags.contains(tag) ? LibraryPalette.accent : LibraryPalette.rule)
-            .allowsHitTesting(false))
+        .modifier(TagCellSurface(selected: selectedTags.contains(tag)))
     }
 
     private func tagToggle(_ tag: String) -> some View {
@@ -342,6 +338,7 @@ struct TagLibraryView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .hoverRowBackground(cornerRadius: 5, enabled: !store.savingMark)
             .disabled(store.savingMark)
             .help(VL("修改标签 \(tag)"))
             .accessibilityLabel(VL("修改标签 \(tag)"))
@@ -354,6 +351,7 @@ struct TagLibraryView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .hoverRowBackground(cornerRadius: 5, enabled: !store.savingMark)
             .disabled(store.savingMark)
             .help(VL("删除标签 \(tag)"))
             .accessibilityLabel(VL("删除标签 \(tag)"))
@@ -419,5 +417,24 @@ struct TagLibraryView: View {
         panel.message=VL("选择 Video Locator 导出的标签 JSON。已有标签会保留并跳过。")
         guard panel.runModal() == .OK, let url=panel.url else { return }
         store.importTags(from:url,to:source)
+    }
+}
+
+/// Selected tags keep their accent fill; unselected tags pick up the shared
+/// hover fill so pointer movement stays local to the cell under it.
+private struct TagCellSurface: ViewModifier {
+    let selected: Bool
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        content
+            .background(selected ? LibraryPalette.accentFill
+                        : (hovering ? LibraryPalette.hoverFill : LibraryPalette.surface), in: shape)
+            .overlay(shape.strokeBorder(selected ? LibraryPalette.accent
+                                              : (hovering ? LibraryPalette.accent.opacity(0.35) : LibraryPalette.rule))
+                .allowsHitTesting(false))
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
     }
 }

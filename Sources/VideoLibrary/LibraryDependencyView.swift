@@ -44,6 +44,7 @@ private struct SearchComponents: Decodable {
 
 struct LibraryDependencyView: View {
     @ObservedObject var store: LibraryStore
+    var startVisualSearch: (() -> Void)? = nil
     @State private var report: SearchComponents?
     @State private var pythonPath: String?
     @State private var pythonMissing = false
@@ -78,6 +79,13 @@ struct LibraryDependencyView: View {
                         }
                     }
                     if let report {
+                        if let startVisualSearch, report.visualEnabled, report.models.contains(where: {
+                            $0.id == report.selected && $0.installed && (!$0.requiresRuntime || report.runtimeInstalled)
+                        }) {
+                            Button(VL("开始画面检索"), action: startVisualSearch)
+                                .buttonStyle(LibraryButtonStyle(emphasis: .primary))
+                                .disabled(operation != nil || !store.isReady)
+                        }
                         section(VL("画面检索")) { visualSwitch(report) }
                         section(VL("画面检索模型")) { models(report) }
                         section(VL("推理库")) { libraries(report) }

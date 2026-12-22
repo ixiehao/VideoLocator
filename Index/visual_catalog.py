@@ -258,6 +258,8 @@ def find(db, query, source, page, days, group_by_video=False, *, favorites_only=
     values = ",".join("(?,?)" for _ in keywords)
     cutoff = time.time_ns() - days * 86400 * 1_000_000_000 if days > 0 else 0
     favorite_sql, favorite_args = favorite_filter(favorites_only)
+    source_sql = "" if source is None else "AND source_id = ?"
+    source_args = () if source is None else (source,)
     candidates = db.execute(
         f"""
         WITH keywords(group_id, label) AS (VALUES {values}),
@@ -268,9 +270,12 @@ def find(db, query, source, page, days, group_by_video=False, *, favorites_only=
         ), ranked AS (
             SELECT frame_id, min(confidence) * 0.65 + avg(confidence) * 0.35 AS score
             FROM hits GROUP BY frame_id HAVING count(*) = ?
+        ), matched AS (
+            SELECT DISTINCT f.asset_id FROM ranked r JOIN visual_frames f ON f.id = r.frame_id
         ), paths AS (
             SELECT *, row_number() OVER (PARTITION BY asset_id ORDER BY modified_ns DESC, source_id, relative_path) AS position
-            FROM locations WHERE last_state = 'present' AND (? IS NULL OR source_id = ?) AND modified_ns >= ? {favorite_sql}
+            FROM locations WHERE last_state = 'present' AND asset_id IN (SELECT asset_id FROM matched)
+                {source_sql} AND modified_ns >= ? {favorite_sql}
         )
         SELECT f.id AS frame_id, l.asset_id, l.source_id, s.root AS folder, l.relative_path,
             a.size_bytes, l.modified_ns, l.changed_ns, l.device, l.inode,
@@ -280,7 +285,7 @@ def find(db, query, source, page, days, group_by_video=False, *, favorites_only=
         JOIN visual_assets v ON v.asset_id = l.asset_id AND v.engine = ?
         JOIN sources s ON s.id = l.source_id JOIN assets a ON a.id = l.asset_id
         ORDER BY r.score DESC, f.id LIMIT ?
-        """, (*[param for pair in keywords for param in pair], len(matches), source, source,
+        """, (*[param for pair in keywords for param in pair], len(matches), *source_args,
               cutoff, *favorite_args, ENGINE, -1 if group_by_video else MAX_RESULTS * 6)
     )
     if group_by_video:

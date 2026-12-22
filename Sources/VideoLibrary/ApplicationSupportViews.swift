@@ -265,6 +265,7 @@ struct LibraryStorageSettingsView: View {
                         }
                     }
                     .background(LibraryPalette.surface, in: RoundedRectangle(cornerRadius: 10))
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(LibraryPalette.rule).allowsHitTesting(false))
                 }
             } else {
@@ -335,5 +336,6 @@ struct LibraryStorageSettingsView: View {
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 12)
+        .hoverRowBackground(cornerRadius: 0, enabled: !store.busy && store.isReady)
     }
 }

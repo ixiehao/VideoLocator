@@ -8,6 +8,8 @@ enum LibraryPalette {
     static let canvas = adaptive(light: 0xF3F6FA, dark: 0x161D27)
     static let surface = adaptive(light: 0xFFFFFF, dark: 0x202A38)
     static let rule = adaptive(light: 0xD7DFEB, dark: 0x3A485B)
+    static let hoverFill = adaptive(light: 0xEAF1FA, dark: 0x263243)
+    static let shadow = adaptive(light: 0x1B2A3D, dark: 0x05070A)
     static let coverTag = (fill: adaptive(light: 0xF3E8FF, dark: 0x3C2B52),
                            ink: adaptive(light: 0x60328B, dark: 0xEBD8FF),
                            border: adaptive(light: 0xDCC3F4, dark: 0x73568F))

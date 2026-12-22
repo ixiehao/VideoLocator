@@ -29,69 +29,83 @@ struct LibraryGallery: View {
     let confirmTrash: (Video) -> Void
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 164), spacing: 14)], spacing: 14) {
             ForEach(store.results.videos) { video in
-                let selected = store.selectedVideo == video.id
-                Button {
-                    store.selectVideo(video)
-                } label: {
-                    card(video, selected: selected)
-                }
-                .buttonStyle(.plain)
-                .help(video.relativePath)
-                .accessibilityLabel(video.name)
-                .accessibilityValue((video.isFavorite ? VL("精品，") : "") + cardDetails(video))
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .contextMenu {
-                    FavoriteMenuButton(store: store, video: video)
-                    Button(VL("移到废纸篓…"), role: .destructive) { confirmTrash(video) }
-                        .disabled(!store.canTrash(video))
-                }
+                LibraryGalleryCard(store: store, video: video,
+                                   selected: store.selectedVideo == video.id,
+                                   confirmTrash: confirmTrash)
             }
         }
         .padding(16)
         .background(LibraryPalette.canvas)
         .accessibilityIdentifier("catalog-gallery")
     }
+}
 
-    private func card(_ video: Video, selected: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 8)
-        return VStack(alignment: .leading, spacing: 0) {
-            MediaThumbnail(video: video, allowDiskReads: store.allowsListingThumbnailReads(video))
-                .aspectRatio(16.0 / 9, contentMode: .fit)
-                .overlay(alignment: .bottomTrailing) {
-                    if let at = video.hitTime {
-                        timeBadge("\(video.actionUncertain.map { $0 ? VL("待复核") : VL("候选") } ?? VL("命中")) \(videoTime(at))", color: LibraryPalette.primaryAction)
-                    } else if let duration = video.duration {
-                        timeBadge(videoTime(duration), color: .black.opacity(0.78))
+private struct LibraryGalleryCard: View {
+    let store: LibraryStore
+    let video: Video
+    let selected: Bool
+    let confirmTrash: (Video) -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        let border: Color = selected ? LibraryPalette.accent
+            : hovering ? LibraryPalette.accent.opacity(0.5) : LibraryPalette.rule
+        Button {
+            store.selectVideo(video)
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                MediaThumbnail(video: video, allowDiskReads: store.allowsListingThumbnailReads(video))
+                    .aspectRatio(16.0 / 9, contentMode: .fit)
+                    .overlay(alignment: .bottomTrailing) {
+                        if let at = video.hitTime {
+                            timeBadge("\(video.actionUncertain.map { $0 ? VL("待复核") : VL("候选") } ?? VL("命中")) \(videoTime(at))",
+                                      color: LibraryPalette.primaryAction)
+                        } else if let duration = video.duration {
+                            timeBadge(videoTime(duration), color: .black.opacity(0.78))
+                        }
                     }
+                Rectangle().fill(LibraryPalette.rule).frame(height: 1)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .top, spacing: 4) {
+                        Text(video.name)
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
+                        if video.isFavorite { FavoriteBadge() }
+                    }
+                    Text(video.hitTimes.map { VL("\($0.count.formatted()) 处\(video.reviewTimes == nil ? VL("命中") : VL("候选")) · \(video.source)") } ?? "\(video.source) · \(video.size)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-            Divider().overlay(LibraryPalette.rule)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .top, spacing: 4) {
-                    Text(video.name)
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(2)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
-                    if video.isFavorite { FavoriteBadge() }
-                }
-                Text(video.hitTimes.map { VL("\($0.count.formatted()) 处\(video.reviewTimes == nil ? VL("命中") : VL("候选")) · \(video.source)") } ?? "\(video.source) · \(video.size)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? LibraryPalette.accentFill : (hovering ? LibraryPalette.hoverFill : LibraryPalette.surface))
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(border, lineWidth: selected ? 2 : 1) }
+            .shadow(color: LibraryPalette.shadow.opacity(hovering && !selected ? 0.18 : 0),
+                    radius: hovering && !selected ? 7 : 0, x: 0, y: hovering && !selected ? 3 : 0)
+            .contentShape(shape)
+            .animation(.easeOut(duration: 0.14), value: hovering)
+            .animation(.easeOut(duration: 0.14), value: selected)
         }
-        .background(selected ? LibraryPalette.accentFill : LibraryPalette.surface)
-        .clipShape(shape)
-        .overlay {
-            shape.strokeBorder(selected ? LibraryPalette.accent : LibraryPalette.rule,
-                               lineWidth: selected ? 2 : 1)
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(video.relativePath)
+        .accessibilityLabel(video.name)
+        .accessibilityValue((video.isFavorite ? VL("精品，") : "") + cardDetails)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .contextMenu {
+            FavoriteMenuButton(store: store, video: video)
+            Button(VL("移到废纸篓…"), role: .destructive) { confirmTrash(video) }
+                .disabled(!store.canTrash(video))
         }
-        .contentShape(shape)
     }
 
     private func timeBadge(_ title: String, color: Color) -> some View {
@@ -101,11 +115,12 @@ struct LibraryGallery: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .background(color, in: .rect(cornerRadius: 4))
+            .shadow(color: .black.opacity(0.22), radius: 2, x: 0, y: 1)
             .padding(6)
             .accessibilityHidden(true)
     }
 
-    private func cardDetails(_ video: Video) -> String {
+    private var cardDetails: String {
         if let at = video.hitTime {
             let count = video.hitTimes?.count ?? 1
             return VL("\(count) 处命中，最佳命中 \(videoTime(at))，\(video.source)，\(video.size)")
@@ -123,7 +138,6 @@ struct LibraryPreviewPane: View {
     @State private var markLabel = ""
     @State private var markToDelete: ManualMark?
     @State private var expandedPlayer = false
-    private let tagColumnCount = 6
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -367,7 +381,10 @@ struct LibraryPreviewPane: View {
     }
 
     private func tagSuggestions(_ tags: [String]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 4), count: tagColumnCount),
+        // Adaptive columns keep each shortcut wide enough for its label: a fixed
+        // six-column grid squeezed them to roughly 30 pt in the narrowest
+        // preview pane (230 pt), forcing the caption to shrink to fit.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 4)],
                   alignment: .leading, spacing: 4) {
             ForEach(tags, id: \.self) { tag in
                 Button { submitMark(tag) } label: {
@@ -379,6 +396,7 @@ struct LibraryPreviewPane: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .hoverRing(RoundedRectangle(cornerRadius: 6), enabled: canMark)
                 .disabled(!canMark)
                 .opacity(canMark ? 1 : 0.5)
                 .help(VL("用“\(tag)”标记当前画面"))

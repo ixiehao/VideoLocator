@@ -147,7 +147,11 @@ private struct LibraryView: View {
                                 Spacer()
                             }.padding(.horizontal, 16).padding(.top, 8)
                         }
-                        LibraryDependencyView(store: store)
+                        LibraryDependencyView(store: store) {
+                            workspacePage = .library
+                            store.searchMode = .visual
+                            searchFocused = true
+                        }
                     }
                     .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -325,6 +329,7 @@ private struct LibraryView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(workspacePage == page ? LibraryPalette.accent : Color.primary)
+        .hoverRowBackground(enabled: workspacePage != page)
         .padding(.horizontal, 10)
         .accessibilityAddTraits(workspacePage == page ? .isSelected : [])
     }
@@ -446,14 +451,35 @@ private struct LibraryView: View {
             workspacePage = .library
             store.selectFolder(id)
         } label: {
-            HStack(spacing: 8) {
-                Tabler(name: id == nil ? "movie" : "folder")
-                    .foregroundStyle(selected ? LibraryPalette.accent : .secondary)
-                Text(title)
-                    .font(.callout.weight(selected ? .semibold : .regular))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 2)
+            // A narrow sidebar, or a row that also carries its action buttons,
+            // can leave no room for both the name and the count pill. Drop the
+            // pill there so the library name stays readable; the count remains
+            // in the results header and the accessibility value.
+            ViewThatFits(in: .horizontal) {
+                folderLabel(title, count: count, id: id, selected: selected)
+                folderLabel(title, count: nil, id: id, selected: selected)
+            }
+            .padding(.horizontal, 9)
+            .frame(minHeight: 34)
+            .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .hoverRowBackground(enabled: !selected)
+        .accessibilityLabel(title)
+        .accessibilityValue(VL("\(count.formatted()) 个视频，\(indexed.formatted()) 个画面已索引"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func folderLabel(_ title: String, count: Int?, id: Int?, selected: Bool) -> some View {
+        HStack(spacing: 8) {
+            Tabler(name: id == nil ? "movie" : "folder")
+                .foregroundStyle(selected ? LibraryPalette.accent : .secondary)
+            Text(title)
+                .font(.callout.weight(selected ? .semibold : .regular))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 2)
+            if let count {
                 Text(count, format: .number)
                     .font(.caption.monospacedDigit().weight(.medium))
                     .foregroundStyle(.secondary)
@@ -463,20 +489,26 @@ private struct LibraryView: View {
                     .fixedSize()
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 9)
-            .frame(minHeight: 34)
-            .contentShape(RoundedRectangle(cornerRadius: 8))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(VL("\(count.formatted()) 个视频，\(indexed.formatted()) 个画面已索引"))
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var resultsPane: some View {
         VStack(spacing: 0) {
             header
             LibraryRule()
+            if store.searchMode == .visual && !store.hasVisualQuery && needsFirstVisualIndex {
+                HStack(spacing: 12) {
+                    Text(VL("先为当前素材范围建立画面索引，再搜索视频中的画面。"))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    buildVisualIndexButton
+                }
+                .padding(.horizontal, inset)
+                .padding(.vertical, 8)
+                LibraryRule()
+            }
             resultsScroll
             if !store.results.videos.isEmpty && store.results.lastPage > 0 {
                 pagination
@@ -636,6 +668,7 @@ private struct LibraryView: View {
                             .strokeBorder(selected ? LibraryPalette.primaryAction : LibraryPalette.rule).allowsHitTesting(false))
                 }
                 .buttonStyle(.plain)
+                .hoverRing(RoundedRectangle(cornerRadius: 8), enabled: !selected)
                 .help(VL("搜索标签 \(tag)"))
                 .accessibilityLabel(VL("搜索标签 \(tag)"))
                 .accessibilityAddTraits(selected ? .isSelected : [])
@@ -775,8 +808,10 @@ private struct LibraryView: View {
     private var searchMode: some View {
         HStack(spacing: 2) {
             ForEach(SearchMode.allCases, id: \.self) { mode in
+                let needsSetup = mode == .visual && !store.visualEnabled
                 Button {
-                    store.searchMode = mode
+                    if needsSetup { workspacePage = .components }
+                    else { store.searchMode = mode }
                 } label: {
                     Text(VLStatus(mode.rawValue))
                         .font(.callout.weight(store.searchMode == mode ? .semibold : .regular))
@@ -787,10 +822,11 @@ private struct LibraryView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(mode == .visual && !store.visualEnabled)
-                .help(mode == .visual && !store.visualEnabled ? VL("请先在模型与推理库中启用画面检索") :
+                .hoverRowBackground(cornerRadius: 5, enabled: store.searchMode != mode)
+                .help(needsSetup ? VL("设置画面检索") :
                       mode == .visual ? VL("按画面描述搜索") : mode == .marks ? VL("搜索手动标签") : mode == .action ? VL("按动作类别筛选") : VL("按文件名或路径搜索"))
-                .accessibilityLabel(mode == .visual ? VL("搜索画面") : mode == .marks ? VL("搜索手动标签") : mode == .action ? VL("搜索动作") : VL("搜索文件名"))
+                .accessibilityLabel(needsSetup ? VL("设置画面检索") : mode == .visual ? VL("搜索画面") :
+                                    mode == .marks ? VL("搜索手动标签") : mode == .action ? VL("搜索动作") : VL("搜索文件名"))
                 .accessibilityAddTraits(store.searchMode == mode ? .isSelected : [])
             }
         }
@@ -853,6 +889,7 @@ private struct LibraryView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverRowBackground(cornerRadius: 5, enabled: !selected)
         .help(title)
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -894,14 +931,8 @@ private struct LibraryView: View {
                     .buttonStyle(LibraryButtonStyle(emphasis: .primary))
                     .disabled(store.busy)
                 Button(VL("模型与推理库")) { openWindow(id: LibrarySupportWindow.dependencies) }
-            } else if store.hasVisualQuery && scopedIndexedCount == 0 && scopedVideoCount > 0 {
-                Button(VL("建立画面索引")) {
-                    let source = store.results.sources.first { $0.id == store.selectedFolder }
-                    store.indexPictures(in: source)
-                }
-                .buttonStyle(LibraryButtonStyle(emphasis: .primary))
-                .tint(LibraryPalette.primaryAction)
-                .disabled(store.busy)
+            } else if store.hasVisualQuery && needsFirstVisualIndex {
+                buildVisualIndexButton
             } else if store.searchMode != .marks && (store.days != 0 || store.indexedOnly) {
                 Button(VL("清除筛选条件")) {
                     store.days = 0
@@ -914,6 +945,20 @@ private struct LibraryView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(LibraryPalette.canvas)
+    }
+
+    private var needsFirstVisualIndex: Bool {
+        store.isReady && !store.isSwitchingLibrary && scopedIndexedCount == 0 && scopedVideoCount > 0
+    }
+
+    private var buildVisualIndexButton: some View {
+        Button(VL("建立画面索引")) {
+            let source = store.results.sources.first { $0.id == store.selectedFolder }
+            store.indexPictures(in: source)
+        }
+        .buttonStyle(LibraryButtonStyle(emphasis: .primary))
+        .tint(LibraryPalette.primaryAction)
+        .disabled(store.busy)
     }
 
     private var emptyMessage: String {
@@ -933,123 +978,15 @@ private struct LibraryView: View {
     private var resultsTable: some View {
         LazyVStack(spacing: 3) {
             ForEach(store.results.videos) { video in
-                workbenchRow(video)
-                    .contextMenu {
-                        FavoriteMenuButton(store: store, video: video)
-                        Button(VL("移到废纸篓…"), role: .destructive) { videoToTrash = video }
-                            .disabled(!store.canTrash(video))
-                    }
+                WorkbenchRow(store: store, video: video,
+                             selected: store.selectedVideo == video.id,
+                             confirmTrash: { videoToTrash = $0 })
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(LibraryPalette.surface)
         .accessibilityIdentifier("catalog-table")
-    }
-
-    @ViewBuilder
-    private func workbenchRow(_ video: Video) -> some View {
-        let selected = store.selectedVideo == video.id
-        let marks = (video.manualMarks ?? []).filter { !$0.isCover }.sorted {
-            if $0.label == $1.label { return ($0.time, $0.id) < ($1.time, $1.id) }
-            return TagOrder.precedes($0.label, $1.label)
-        }
-        let row = HStack(alignment: .center, spacing: 10) {
-            Button { store.selectVideo(video) } label: {
-                MediaThumbnail(video: video, allowDiskReads: store.allowsListingThumbnailReads(video))
-                    .frame(width: 92, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay(alignment: .bottomTrailing) {
-                        if let time = video.duration {
-                            Text(videoTime(time)).font(.caption2.monospacedDigit().weight(.semibold))
-                                .foregroundStyle(.white).padding(.horizontal, 4).padding(.vertical, 2)
-                                .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 3))
-                                .padding(3)
-                        }
-                    }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(VL("选择视频 \(video.name)"))
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            VStack(alignment: .leading, spacing: 5) {
-                Button { store.selectVideo(video) } label: {
-                    HStack(spacing: 5) {
-                        Text(video.name).font(.callout.weight(.semibold))
-                            .lineLimit(1).truncationMode(.middle)
-                        if video.isFavorite { FavoriteBadge() }
-                        if video.isPending {
-                            Text(VL("索引中")).font(.caption2).foregroundStyle(.secondary)
-                        } else if video.isIndexed {
-                            Tabler(name: "circle-check", size: 13)
-                                .foregroundStyle(LibraryPalette.accent).help(VL("画面已索引"))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(video.relativePath)
-                HStack(spacing: 4) {
-                    ForEach(Array(marks.prefix(3))) { mark in
-                        let colors = LibraryPalette.tag(mark.label)
-                        Button { store.selectHit(mark.time, in: video) } label: {
-                            Text(mark.label).font(.caption).lineLimit(1)
-                                .padding(.horizontal, 7).padding(.vertical, 3)
-                                .background(colors.fill, in: Capsule())
-                                .foregroundStyle(colors.ink)
-                                .overlay(Capsule().strokeBorder(colors.border).allowsHitTesting(false))
-                        }
-                        .buttonStyle(.plain)
-                        .help(VL("\(mark.label) · 跳到 \(videoTime(mark.time))"))
-                    }
-                    if marks.count > 3 {
-                        Menu {
-                            ForEach(marks) { mark in
-                                Button("\(mark.label) · \(videoTime(mark.time))") { store.selectHit(mark.time, in: video) }
-                            }
-                        } label: { Text("+\(marks.count - 3)").font(.caption) }
-                        .menuStyle(.borderlessButton).fixedSize()
-                    }
-                    if marks.isEmpty { Text(VL("暂无标签")).font(.caption).foregroundStyle(.secondary) }
-                }
-            }
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 5) {
-                if let time = video.hitTime {
-                    Button(videoTime(time)) { store.selectHit(time, in: video) }
-                        .buttonStyle(.plain).foregroundStyle(LibraryPalette.accent)
-                        .font(.caption.monospacedDigit().weight(.semibold))
-                        .help(VL("跳到命中画面"))
-                    if let times = video.hitTimes, times.count > 1 {
-                        Menu {
-                            ForEach(times, id: \.self) { at in
-                                Button(videoTime(at)) { store.selectHit(at, in: video) }
-                            }
-                        } label: { Text("+\(times.count - 1)").font(.caption2) }
-                        .menuStyle(.borderlessButton)
-                        .fixedSize()
-                        .accessibilityLabel(VL("查看全部 \(times.count) 处命中"))
-                    }
-                }
-                Text(video.size).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-            }
-            .fixedSize(horizontal: true, vertical: false)
-        }
-        .padding(6)
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .background(selected ? LibraryPalette.accentFill : LibraryPalette.surface,
-                    in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? LibraryPalette.accent : .clear)
-            .allowsHitTesting(false))
-        .overlay(alignment: .bottom) {
-            if !selected { LibraryPalette.rule.opacity(0.7).frame(height: 1).padding(.horizontal, 4).allowsHitTesting(false) }
-        }
-        if !video.isPending && !store.busy {
-            row.contentShape(Rectangle())
-                .draggable(store.dragPayload(for: video))
-        } else {
-            row
-        }
     }
 
     private var pagination: some View {
@@ -1077,6 +1014,7 @@ private struct LibraryView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .hoverRowBackground(cornerRadius: 5, enabled: number != page)
                     .disabled(store.busy && !store.scanning)
                     .accessibilityLabel(VL("第 \(number + 1) 页，共 \(last + 1) 页"))
                     .accessibilityAddTraits(number == page ? .isSelected : [])
@@ -1219,6 +1157,134 @@ private struct SearchTagFlow: Layout {
             rowHeight = max(rowHeight, height)
         }
         return frames
+    }
+}
+
+private struct WorkbenchRow: View {
+    let store: LibraryStore
+    let video: Video
+    let selected: Bool
+    let confirmTrash: (Video) -> Void
+    @State private var hovering = false
+
+    private var marks: [ManualMark] {
+        (video.manualMarks ?? []).filter { !$0.isCover }.sorted {
+            if $0.label == $1.label { return ($0.time, $0.id) < ($1.time, $1.id) }
+            return TagOrder.precedes($0.label, $1.label)
+        }
+    }
+
+    var body: some View {
+        let tags = marks
+        let row = HStack(alignment: .center, spacing: 10) {
+            Button { store.selectVideo(video) } label: {
+                MediaThumbnail(video: video, allowDiskReads: store.allowsListingThumbnailReads(video))
+                    .frame(width: 92, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(alignment: .bottomTrailing) {
+                        if let time = video.duration {
+                            Text(videoTime(time)).font(.caption2.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(.white).padding(.horizontal, 4).padding(.vertical, 2)
+                                .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 3))
+                                .padding(3)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(VL("选择视频 \(video.name)"))
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            VStack(alignment: .leading, spacing: 5) {
+                Button { store.selectVideo(video) } label: {
+                    HStack(spacing: 5) {
+                        Text(video.name).font(.callout.weight(.semibold))
+                            .lineLimit(1).truncationMode(.middle)
+                        if video.isFavorite { FavoriteBadge() }
+                        if video.isPending {
+                            Text(VL("索引中")).font(.caption2).foregroundStyle(.secondary)
+                        } else if video.isIndexed {
+                            Tabler(name: "circle-check", size: 13)
+                                .foregroundStyle(LibraryPalette.accent).help(VL("画面已索引"))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(video.relativePath)
+                HStack(spacing: 4) {
+                    ForEach(Array(tags.prefix(3))) { mark in
+                        let colors = LibraryPalette.tag(mark.label)
+                        Button { store.selectHit(mark.time, in: video) } label: {
+                            Text(mark.label).font(.caption).lineLimit(1)
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(colors.fill, in: Capsule())
+                                .foregroundStyle(colors.ink)
+                                .overlay(Capsule().strokeBorder(colors.border).allowsHitTesting(false))
+                        }
+                        .buttonStyle(.plain)
+                        .hoverRing(Capsule())
+                        .help(VL("\(mark.label) · 跳到 \(videoTime(mark.time))"))
+                    }
+                    if tags.count > 3 {
+                        Menu {
+                            ForEach(tags) { mark in
+                                Button("\(mark.label) · \(videoTime(mark.time))") { store.selectHit(mark.time, in: video) }
+                            }
+                        } label: { Text("+\(tags.count - 3)").font(.caption) }
+                        .menuStyle(.borderlessButton).fixedSize()
+                    }
+                    if tags.isEmpty { Text(VL("暂无标签")).font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 5) {
+                if let time = video.hitTime {
+                    Button(videoTime(time)) { store.selectHit(time, in: video) }
+                        .buttonStyle(.plain).foregroundStyle(LibraryPalette.accent)
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .help(VL("跳到命中画面"))
+                    if let times = video.hitTimes, times.count > 1 {
+                        Menu {
+                            ForEach(times, id: \.self) { at in
+                                Button(videoTime(at)) { store.selectHit(at, in: video) }
+                            }
+                        } label: { Text("+\(times.count - 1)").font(.caption2) }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .accessibilityLabel(VL("查看全部 \(times.count) 处命中"))
+                    }
+                }
+                Text(video.size).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(6)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .background(selected ? LibraryPalette.accentFill : (hovering ? LibraryPalette.hoverFill : LibraryPalette.surface),
+                    in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8)
+            .strokeBorder(selected ? LibraryPalette.accent : (hovering ? LibraryPalette.accent.opacity(0.35) : .clear))
+            .allowsHitTesting(false))
+        .overlay(alignment: .bottom) {
+            if !selected && !hovering {
+                LibraryPalette.rule.opacity(0.7).frame(height: 1).padding(.horizontal, 4).allowsHitTesting(false)
+            }
+        }
+        Group {
+            if !video.isPending && !store.busy {
+                row.contentShape(Rectangle())
+                    .draggable(store.dragPayload(for: video))
+            } else {
+                row
+            }
+        }
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovering)
+        .contextMenu {
+            FavoriteMenuButton(store: store, video: video)
+            Button(VL("移到废纸篓…"), role: .destructive) { confirmTrash(video) }
+                .disabled(!store.canTrash(video))
+        }
     }
 }
 

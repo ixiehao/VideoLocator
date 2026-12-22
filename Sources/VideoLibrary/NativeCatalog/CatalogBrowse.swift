@@ -161,14 +161,16 @@ extension NativeCatalog {
                 AND EXISTS (SELECT 1 FROM library_marks m WHERE m.source_id=l.source_id
                     AND m.asset_id=l.asset_id AND m.deleted=0 AND m.label!=? AND \(markMatch))
                 """
-                : "AND instr(l.search_path,?)>0" + (cutoff > 0 ? " AND l.modified_ns>=?" : "")
+                : (needle.isEmpty ? "" : "AND instr(l.search_path,?)>0")
+                    + (cutoff > 0 ? " AND l.modified_ns>=?" : "")
                     + (args.flags.contains("--indexed") ? " AND v.asset_id IS NOT NULL" : "")
             let from = """
                 FROM visible l LEFT JOIN \(model.table) v ON v.asset_id=l.asset_id AND v.engine=?
                 WHERE l.source_id=? \(filter) \(favoriteFilter)
                 """
             let filters: [SQLValue] = [.text(model.engine), library.key]
-                + (marks ? [favorite, .text(needle)] : [.text(needle)] + (cutoff > 0 ? [.integer(cutoff)] : []))
+                + (marks ? [favorite, .text(needle)]
+                    : (needle.isEmpty ? [] : [.text(needle)]) + (cutoff > 0 ? [.integer(cutoff)] : []))
                 + favoriteBinding
             let libraryCounts = try counts(in: db, library: library, model: model)
             try check()
