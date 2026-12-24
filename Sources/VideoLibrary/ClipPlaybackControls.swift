@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import MediaPlayback
 import SwiftUI
 
 enum ClipTimelineAction {
@@ -40,11 +41,12 @@ struct ClipPlaybackControls: View {
                         togglePlayback(player)
                     }
                     .accessibilityIdentifier("clip-play-toggle")
+                    .disabled(seeking)
                 }
                 control("chevron-right", VL("前进一帧")) { step(1) }
                     .disabled(length == 0 || seeking)
                 Spacer(minLength: 5)
-                Text(timecode(position))
+                Text(PlaybackTime.timecode(position))
                     .font(.system(.caption, design: .monospaced, weight: .semibold))
                     .foregroundStyle(drag == nil ? .primary : LibraryPalette.accent)
                     .accessibilityIdentifier("clip-current-time")
@@ -143,7 +145,7 @@ struct ClipPlaybackControls: View {
                 Text(VL("视频进度"))
             }
             .accessibilityIdentifier("clip-timeline")
-            .accessibilityValue(timecode(position))
+            .accessibilityValue(PlaybackTime.timecode(position))
         }
         .help(VL("单击或拖动定位，按住 Option 可细调，方向键逐帧"))
     }
@@ -171,7 +173,7 @@ struct ClipPlaybackControls: View {
     }
 
     private func togglePlayback(_ player: AVPlayer) {
-        guard drag == nil else { return }
+        guard drag == nil, !seeking else { return }
         if player.rate != 0 { player.pause() }
         else if length > 0, position >= length - 0.025 { perform(.seek(0, resumePlayback: true)) }
         else { player.play() }
@@ -192,11 +194,6 @@ struct ClipPlaybackControls: View {
         guard drag != nil else { return }
         drag = nil
         perform(.cancel)
-    }
-
-    private func timecode(_ time: Double) -> String {
-        let millis = Int((max(0, time) * 1_000).rounded())
-        return "\(videoTime(Double(millis / 1_000))).\(String(format: "%03d", millis % 1_000))"
     }
 }
 

@@ -441,6 +441,56 @@ final class NativeCatalogTests: XCTestCase {
         XCTAssertThrowsError(try run("revalidate-video", "--", source, asset.description, "下层/样片.mp4"))
     }
 
+    func testAddingMovedContentsRecoversExistingLibraryWhileOldFolderRemains() throws {
+        let old = try folder("旧素材库")
+        let destination = path + "/新素材库"
+        let source = try scan(old)
+        let entry = try XCTUnwrap(catalog.entries().first)
+        let original = try item(source)
+        let mark = try tag(source, "搬移前的标记")
+        let files = FileManager.default
+        try files.createDirectory(atPath: destination, withIntermediateDirectories: false)
+        try files.copyItem(atPath: old, toPath: path + "/副本")
+        XCTAssertThrowsError(try run("scan", path + "/副本"))
+        for file in try files.contentsOfDirectory(atPath: old) {
+            try files.moveItem(atPath: old + "/" + file, toPath: destination + "/" + file)
+        }
+        XCTAssertEqual(try scan(destination), source)
+        XCTAssertEqual(try catalog.entries().map(\.libraryID), [entry.libraryID])
+        XCTAssertEqual(try catalog.entries().map(\.root), [destination])
+        let reopened = try item(source)
+        XCTAssertEqual(reopened["asset_id"] as? Int64, original["asset_id"] as? Int64)
+        XCTAssertEqual((reopened["manual_marks"] as? [[String: Any]])?.first?["id"] as? String, mark.id)
+        XCTAssertEqual(try run("tag-list", source)["mark_counts"] as? [String: Int], ["搬移前的标记": 1])
+        XCTAssertTrue(try files.contentsOfDirectory(atPath: old).isEmpty)
+    }
+
+    func testBrowseKeepsLegacyVisualIndexUntilLongVideoUpgradeFinishes() throws {
+        let root = try folder("旧画面索引")
+        let source = try scan(root)
+        let video = try item(source)
+        let asset = try XCTUnwrap(video["asset_id"] as? Int64)
+        let db = try CatalogDatabase(root + "/" + NativeCatalog.catalogName)
+        let engine = "test-siglip2"
+        try db.run("INSERT INTO embedding_assets VALUES (?,?,?)", [.text(engine), .integer(asset), .real(540)])
+        let control = path + "/control/Components"
+        let model = URL(fileURLWithPath: control + "/Models/siglip2-base", isDirectory: true)
+        try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
+        try Data(#"{"id":"siglip2-base","enabled":true}"#.utf8).write(to: URL(fileURLWithPath: control + "/active.json"))
+        try Data(#"{"kind":"siglip2","engine":"test-siglip2"}"#.utf8).write(to: model.appendingPathComponent("profile.json"))
+
+        func summary() throws -> [String: Any] {
+            let page = try run("browse", "--source", source, "--indexed")
+            XCTAssertEqual(page["indexed_assets"] as? Int64, 1)
+            XCTAssertEqual(page["total"] as? Int64, 1)
+            return try XCTUnwrap((page["sources"] as? [[String: Any]])?.first)
+        }
+        XCTAssertEqual(try summary()["picture_upgrade_count"] as? Int64, 1)
+        try db.run("INSERT INTO embedding_assets VALUES (?,?,?)", [.text(engine + "-shots-v2"), .integer(asset), .real(540)])
+        XCTAssertEqual(try summary()["indexed_count"] as? Int64, 1)
+        XCTAssertEqual(try summary()["picture_upgrade_count"] as? Int64, 0)
+    }
+
     func testRepeatedRescanSkipsVerifiedBackupAndRestoresAReplacement() throws {
         let root = try folder("快速复扫")
         let source = try scan(root)
@@ -1085,6 +1135,30 @@ final class NativeCatalogTests: XCTestCase {
         mounts.withLock { $0 = [newMount, otherMount] }
         XCTAssertEqual(try run("reconnect-mounted-libraries")["reconnected"] as? [Int64], [id])
         XCTAssertEqual(try catalog.entries().first?.root, newMount + "/素材")
+    }
+
+    func testMountedDiscoveryRelocatesOnlyAUniqueMovedCatalogOnTheOriginalVolume() throws {
+        let volumes = path + "/Volumes"
+        let mount = volumes + "/Drive"
+        let files = FileManager.default
+        let old = try folder("Volumes/Drive/Old")
+        let moved = mount + "/Archive/New"
+        let duplicate = mount + "/Duplicate"
+        catalog = NativeCatalog(testControl: path + "/control", volumeDirectory: volumes, mountedPaths: { [mount] })
+        let source = try scan(old)
+        let mark = try tag(source, "盘上标记")
+        try files.createDirectory(atPath: mount + "/Archive", withIntermediateDirectories: false)
+        try files.moveItem(atPath: old, toPath: moved)
+        try files.createDirectory(atPath: old, withIntermediateDirectories: false)
+        try files.copyItem(atPath: moved, toPath: duplicate)
+        XCTAssertEqual(try run("discover-mounted-libraries")["discovered"] as? [Int64], [])
+        XCTAssertEqual(try catalog.entries().first?.root, old)
+        try files.removeItem(atPath: duplicate)
+
+        XCTAssertEqual(try run("discover-mounted-libraries")["discovered"] as? [Int64], [Int64(source)!])
+        XCTAssertEqual(try catalog.entries().map(\.root), [moved])
+        XCTAssertEqual(try run("pending-scans")["folders"] as? [String], [])
+        XCTAssertEqual((try item(source)["manual_marks"] as? [[String: Any]])?.first?["id"] as? String, mark.id)
     }
 
     func testWindowsPendingFileCanPreviewWhileItsScanStaysPaused() throws {

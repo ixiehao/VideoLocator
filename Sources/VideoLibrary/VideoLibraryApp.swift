@@ -357,11 +357,14 @@ private struct LibraryView: View {
         let title = source?.name ?? VL("全部视频")
         let count = source?.count ?? libraryCount
         let indexed = source?.indexedCount ?? store.results.sources.reduce(0) { $0 + $1.indexedCount }
+        let upgrades = source?.pictureUpgradeCount ?? (source == nil
+            ? store.results.sources.reduce(0) { $0 + ($1.pictureUpgradeCount ?? 0) } : 0)
         let scanPaused = source.map { store.pausedScanFolders.contains($0.root) } ?? false
-        let canIndex = indexed < count && store.isReady && !store.busy && store.visualEnabled
+        let canIndex = (indexed < count || upgrades > 0) && store.isReady && !store.busy && store.visualEnabled
         let active = store.pictureIndexScope == (id.map { .folder($0) } ?? .library)
         let selected = showsMediaPreview && store.selectedFolder == id
-        let action = source.map { VL("为「\($0.name)」建立画面索引") } ?? VL("为全部视频建立画面索引")
+        let action = upgrades > 0 && indexed == count ? VL("更新画面索引")
+            : source.map { VL("为「\($0.name)」建立画面索引") } ?? VL("为全部视频建立画面索引")
         let shape = RoundedRectangle(cornerRadius: 8)
         let dropping = id != nil && dropTarget == id && !store.busy
         return HStack(spacing: 2) {
@@ -383,7 +386,7 @@ private struct LibraryView: View {
                     ProgressView().controlSize(.small)
                         .frame(width: 26, height: controlHeight)
                         .accessibilityLabel(VL("正在建立画面索引"))
-                } else if count > 0 && indexed == count {
+                } else if count > 0 && indexed == count && upgrades == 0 {
                     Tabler(name: "circle-check", size: 15)
                         .foregroundStyle(LibraryPalette.accent)
                         .frame(width: 26, height: controlHeight)

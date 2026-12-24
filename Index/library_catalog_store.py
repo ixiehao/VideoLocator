@@ -16,6 +16,19 @@ import scan_backups
 from video_index import init, portable_identity, pending_row, PENDING_UPSERT
 
 
+def catalog_files_are_absent(root):
+    root = Path(root)
+    for name in (CATALOG_FILENAME, portable_index.FILENAME):
+        try:
+            (root / name).lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return False
+        return False
+    return True
+
+
 def create_library(root, discovered=(), *, check_root=None):
     """Create an empty catalog in an explicit library directory.
 
@@ -97,7 +110,7 @@ def _same_path_under_macos_mount(old, current):
 
 
 def relocate_library(root, expected_identity=None, *, automatic=False):
-    """Update a moved library, refusing to guess when its old path exists."""
+    """Update a moved library once its previous catalog files are absent."""
     root = Path(root).resolve(strict=True)
     identity = portable_identity(root) if root.is_dir() else None
     if not identity or (expected_identity is not None and identity != expected_identity):
@@ -111,8 +124,8 @@ def relocate_library(root, expected_identity=None, *, automatic=False):
             mount_alias = automatic and _same_path_under_macos_mount(stored_root, root)
             if automatic and not (windows_root or mount_alias):
                 raise ValueError('素材库位置已变化，请先重新关联')
-            if not (windows_root or mount_alias) and Path(stored_root).exists():
-                raise ValueError('原位置仍然存在，无法区分移动和复制')
+            if not (windows_root or mount_alias) and not catalog_files_are_absent(stored_root):
+                raise ValueError('原位置仍存有索引，无法区分移动和复制')
             updated = db.execute('UPDATE sources SET root=? WHERE id=? AND root=?',
                                  (str(root), source['id'], stored_root))
             if updated.rowcount != 1:

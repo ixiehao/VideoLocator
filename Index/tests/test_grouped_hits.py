@@ -35,6 +35,12 @@ class GroupedHitTests(unittest.TestCase):
         self.assertEqual(group.page(0)["total"], 2)
         self.assertEqual(group.page(0)["matched_frames"], 2)
 
+    def test_short_distinct_insert_survives_nearby_higher_scoring_shot(self):
+        group = GroupedHits(similarity)
+        for at, score, angle in [(10, 0.9, 0), (11, 0.8, 0.65), (12, 0.7, 0.1)]:
+            group.add({"asset_id": 1, "hit_time": at, "embedding": vector(angle)}, score)
+        self.assertEqual(group.page(0)["videos"][0]["hit_times"], [10, 11])
+
     def test_labels_only_keep_existing_spacing(self):
         group = GroupedHits()
         for time in (1, 2, 7):

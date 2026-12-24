@@ -64,21 +64,31 @@ struct LibraryDependencyView: View {
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 14)
-                        Button { refresh() } label: {
-                            Label { Text(VL("重新检查")) } icon: { Tabler(name: "refresh", size: 14) }
+                        if CatalogRuntime.supportsVisualSearch {
+                            Button { refresh() } label: {
+                                Label { Text(VL("重新检查")) } icon: { Tabler(name: "refresh", size: 14) }
+                            }
+                            .buttonStyle(LibraryButtonStyle(emphasis: .primary))
+                            .disabled(operation != nil)
                         }
-                        .buttonStyle(LibraryButtonStyle(emphasis: .primary))
-                        .disabled(operation != nil)
                     }
                     .padding(.bottom, 4)
                     VStack(alignment: .leading, spacing: 10) {
                         Text(VL("运行环境")).font(.headline).accessibilityAddTraits(.isHeader)
                         HStack(alignment: .top, spacing: 12) {
-                            section("Python") { pythonPrerequisite }
+                            if CatalogRuntime.supportsVisualSearch {
+                                section("Python") { pythonPrerequisite }
+                            }
                             section(VL("媒体组件")) { mediaPrerequisite }
                         }
                     }
-                    if let report {
+                    if !CatalogRuntime.supportsVisualSearch {
+                        section(VL("画面检索")) {
+                            Text(VL("画面检索需要 Apple Silicon。Intel 版支持素材库、视频预览和手动标签。"))
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if let report {
                         if let startVisualSearch, report.visualEnabled, report.models.contains(where: {
                             $0.id == report.selected && $0.installed && (!$0.requiresRuntime || report.runtimeInstalled)
                         }) {
@@ -122,7 +132,7 @@ struct LibraryDependencyView: View {
         .buttonStyle(LibraryButtonStyle())
         .tint(LibraryPalette.accent)
         .frame(minWidth: 420, idealWidth: 680, minHeight: 400, idealHeight: 640)
-        .onAppear { if report == nil && operation == nil { refresh() } }
+        .onAppear { if CatalogRuntime.supportsVisualSearch && report == nil && operation == nil { refresh() } }
         .onDisappear {
             operation?.cancel()
             operation = nil

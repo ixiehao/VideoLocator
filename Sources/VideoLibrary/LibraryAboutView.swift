@@ -115,6 +115,7 @@ private struct LibraryAboutLicensesView: View {
                 .frame(height: 235)
             } else {
                 license(LibraryAppMetadata.name, label: "MIT", resource: "VideoLocator-LICENSE.txt")
+                license("MediaPlayback", label: "MIT", resource: "MediaPlayback-LICENSE.txt")
                 license("Tabler Icons", label: "MIT", resource: "Tabler/LICENSE.txt")
                 license("SigLIP 2", label: language.text("组件许可声明"), resource: "SemanticModel/NOTICE.md")
                 license("Qwen3-VL / MLX", label: language.text("组件许可声明"), resource: "ActionModel/NOTICE.md")

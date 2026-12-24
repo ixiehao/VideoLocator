@@ -18,6 +18,7 @@ struct SourceFolder: Decodable, Identifiable {
     let root: String
     let count: Int
     let indexedCount: Int
+    var pictureUpgradeCount: Int?
     var name: String { URL(fileURLWithPath: root).lastPathComponent }
 }
 
@@ -401,6 +402,14 @@ final class CatalogCommand: @unchecked Sendable {
 }
 
 struct CatalogRuntime: Sendable {
+    static var supportsVisualSearch: Bool {
+        #if arch(arm64)
+        true
+        #else
+        false
+        #endif
+    }
+
     static let downloadURL = URL(string: "https://www.python.org/downloads/release/python-31410/")!
     static let installationMessage = "画面检索需要 macOS 版 Python 3.14。安装后点「重新检查」。素材库、视频预览和手动标签可直接使用。"
     private static let installedPython = InstalledPython()

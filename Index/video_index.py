@@ -496,6 +496,14 @@ def search(db, query, limit):
     )]
 
 
+def visual_index_join(visual, embedding_engine):
+    if not visual:
+        return "", ()
+    if embedding_engine:
+        return embedding_search.index_join(embedding_engine)
+    return "LEFT JOIN visual_assets v ON v.asset_id = l.asset_id AND v.engine = ?", (visual_catalog.ENGINE,)
+
+
 def browse(db, query, source, page, days=0, indexed=False, model_dir=None, embedding_engine=None):
     """Return a bounded page and stable totals from a single SQLite snapshot."""
     if page < 0:
@@ -524,8 +532,7 @@ def browse(db, query, source, page, days=0, indexed=False, model_dir=None, embed
         match += " AND v.asset_id IS NOT NULL" if visual else " AND 0"
     filters = tuple(filters)
     table = "embedding_assets" if embedding_engine else "visual_assets"
-    join = f"LEFT JOIN {table} v ON v.asset_id = l.asset_id AND v.engine = ?" if visual else ""
-    join_filters = (engine,) if visual else ()
+    join, join_filters = visual_index_join(visual, embedding_engine)
     is_indexed = "v.asset_id IS NOT NULL" if visual else "0"
     db.execute("BEGIN")
     count = db.execute(f"SELECT count(*) FROM locations l {join} WHERE {match}", (*join_filters, *filters)).fetchone()[0]
@@ -543,10 +550,12 @@ def browse(db, query, source, page, days=0, indexed=False, model_dir=None, embed
     sources = source_counts(db, embedding_engine, visual=visual)
     indexed_assets = 0
     if visual:
+        engines = (engine, engine + embedding_search.SHOT_ENGINE_SUFFIX) if embedding_engine else (engine,)
+        placeholders = ",".join("?" for _ in engines)
         indexed_assets = db.execute(f"""
-            SELECT count(*) FROM {table} v WHERE v.engine = ? AND
+            SELECT count(DISTINCT v.asset_id) FROM {table} v WHERE v.engine IN ({placeholders}) AND
             EXISTS (SELECT 1 FROM locations l WHERE l.asset_id = v.asset_id AND l.last_state = 'present')
-            """, join_filters).fetchone()[0]
+            """, engines).fetchone()[0]
     return {"total": count, "page": page, "page_size": limit, "indexed_assets": indexed_assets,
             "videos": [dict(row, is_indexed=bool(row["is_indexed"])) for row in rows],
             "sources": sources}
@@ -555,13 +564,15 @@ def browse(db, query, source, page, days=0, indexed=False, model_dir=None, embed
 def source_counts(db, embedding_engine=None, *, visual=None):
     if visual is None:
         visual = embedding_search.has_embeddings(db) if embedding_engine else visual_catalog.is_ready(db)
-    table = "embedding_assets" if embedding_engine else "visual_assets"
-    join = f"LEFT JOIN {table} v ON v.asset_id = l.asset_id AND v.engine = ?" if visual else ""
-    filters = (embedding_engine or visual_catalog.ENGINE,) if visual else ()
+    join, filters = visual_index_join(visual, embedding_engine)
+    refresh = ""
+    if visual and embedding_engine:
+        refresh = ", count(CASE WHEN v.engine = ? AND v.duration > ? THEN 1 END) AS picture_upgrade_count"
+        filters = (embedding_engine, embedding_search.LONG_VIDEO_SECONDS, *filters)
     rows = db.execute(
         f"""
         SELECT sources.id, root, count(relative_path) AS count,
-            {"count(v.asset_id)" if visual else "0"} AS indexed_count
+            {"count(v.asset_id)" if visual else "0"} AS indexed_count {refresh}
         FROM sources LEFT JOIN locations l ON sources.id = l.source_id AND l.last_state = 'present'
         {join}
         GROUP BY sources.id ORDER BY root

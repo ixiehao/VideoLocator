@@ -204,6 +204,18 @@ def store_frames(db, asset_id, result):
             )
 
 
+def repeats_visual_hit(at, features, accepted, similarity):
+    for other, other_features in accepted.items():
+        gap = abs(at - other)
+        if gap < 0.5:
+            return True
+        if gap <= SIMILAR_HIT_WINDOW:
+            threshold = 0.94 if gap < MIN_HIT_SPACING else SIMILAR_HIT_COSINE
+            if similarity(features, other_features) >= threshold:
+                return True
+    return False
+
+
 class GroupedHits:
     def __init__(self, similarity=None):
         self.assets = {}
@@ -224,18 +236,15 @@ class GroupedHits:
             features = {}
             for _, at, feature in ranked:
                 position = bisect_left(times, at)
-                if position > 0 and at - times[position - 1] < MIN_HIT_SPACING:
-                    continue
-                if position < len(times) and times[position] - at < MIN_HIT_SPACING:
-                    continue
-                if self.similarity and any(
-                    abs(at - other) <= SIMILAR_HIT_WINDOW and
-                    self.similarity(feature, features[other]) >= SIMILAR_HIT_COSINE
-                    for other in times
-                ):
+                if self.similarity:
+                    if repeats_visual_hit(at, feature, features, self.similarity):
+                        continue
+                elif ((position > 0 and at - times[position - 1] < MIN_HIT_SPACING)
+                      or (position < len(times) and times[position] - at < MIN_HIT_SPACING)):
                     continue
                 times.insert(position, at)
-                features[at] = feature
+                if self.similarity:
+                    features[at] = feature
             score, hit_time, _ = ranked[0]
             videos.append(dict(video, score=score, hit_time=hit_time, hit_times=times))
         videos.sort(key=lambda video: (-video["score"], video["asset_id"]))

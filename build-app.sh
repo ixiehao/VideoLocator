@@ -26,6 +26,7 @@ cp "$build/release/VideoLibrary" "$app/Contents/MacOS/VideoLibrary"
 cp "$build/release/VisualWorker" "$app/Contents/MacOS/VisualWorker"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp LICENSE "$app/Contents/Resources/VideoLocator-LICENSE.txt"
+cp Vendor/MediaPlayback/LICENSE "$app/Contents/Resources/MediaPlayback-LICENSE.txt"
 cp Index/video_index.py Index/index_storage.py Index/visual_catalog.py \
     Index/embedding_search.py Index/auto_tags.py Index/auto_tag_calibration.py Index/component_manager.py \
     Index/component_download.py Index/portable_index.py Index/action_catalog.py Index/manual_marks.py Index/library_marks.py \
@@ -49,8 +50,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string><string>zh-Hant</string><string>ja</string></array>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon.icns</string>
-    <key>CFBundleShortVersionString</key><string>0.3.95</string>
-    <key>CFBundleVersion</key><string>98</string>
+    <key>CFBundleShortVersionString</key><string>0.4.0</string>
+    <key>CFBundleVersion</key><string>103</string>
     <key>VideoLocatorReleaseRepository</key><string>$release_repository</string>
     <key>VideoLibraryManagedComponents</key><true/>
     <key>LSMinimumSystemVersion</key><string>$minimum_os</string>

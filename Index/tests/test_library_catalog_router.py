@@ -94,6 +94,7 @@ class RouterTests(unittest.TestCase):
         self.router.route(Namespace(command='tag-add', source=source, label='随盘标签', model_dir=None))
         moved = self.root / 'moved'
         first.rename(moved)
+        first.mkdir()
         self.router.route(Namespace(command='scan', folder=str(moved), progress=False, model_dir=None))
         entry = self.router.registry.read()[0]
         self.assertEqual(entry['id'], source)

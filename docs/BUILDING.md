@@ -4,7 +4,7 @@ Video Locator uses Swift, SQLite and AVFoundation for its library, manual tags a
 
 ## Build the app
 
-Use an Apple silicon Mac with Xcode and the macOS SDK. The app targets macOS 14 and later. The public source was validated on macOS 27.2.1 with Apple Swift 6.4.2.
+Use an Apple Silicon or Intel Mac with Xcode 26.3 or later and the macOS SDK. The app targets macOS 14 or later. Build natively on the target architecture. Optional visual search requires Apple Silicon.
 
 ```sh
 git clone https://github.com/ixiehao/VideoLocator.git
@@ -27,7 +27,7 @@ sh build-app.sh
 sh package-trial.sh
 ```
 
-The DMG and its `.sha256` file are written under `dist/`. The packaging script mounts the image to verify the Finder layout and the app signature. `PACKAGING_PYTHON` can point to a separate interpreter with the same packaging tools installed.
+The architecture-specific DMG and its `.sha256` file are written under `dist/`. The [macOS workflow](../.github/workflows/macos.yml) verifies both architectures. On the default branch it also records the verified release files. The packaging script mounts the image to verify the Finder layout and the app signature. `PACKAGING_PYTHON` can point to a separate interpreter with the same packaging tools installed.
 
 ## Run tests
 
@@ -38,6 +38,8 @@ python3 .github/scripts/check-website.py
 ```
 
 Use synthetic or licensed media for playback tests. FFmpeg and these environment variables enable media-dependent tests. See the [Swift tests](../Tests/VideoLibraryTests) for the fixture expectations.
+
+The `MediaPlayback` Swift target supplies wheel and trackpad input, timecode formatting, and native seeking. Video Locator uses its own approximate preview and settled seek for both AVPlayer and compatible still frames. To check input routing, scroll over the video in both preview sizes, then scroll over **Quick Browse** and a marked thumbnail strip. Check that Option reduces the seek distance and that the thumbnail strips still scroll horizontally.
 
 | Variable | Fixture |
 | --- | --- |
@@ -51,6 +53,7 @@ The optional inference dependencies can be configured under **Models & Runtimes*
 
 ## Third-party components
 
+- The shared MediaPlayback module uses the MIT License. [Included license](../Vendor/MediaPlayback/LICENSE)
 - Tabler Icons Outline v3.57.0 uses the MIT License. [Included license](../Resources/Tabler/LICENSE.txt)
 - The optional SigLIP 2 and Qwen model weights and inference dependencies are installed separately. Their sources and individual licenses are documented in the [visual search notice](../Resources/SemanticModel/NOTICE.md) and [action search notice](../Resources/ActionModel/NOTICE.md).
 - FFmpeg and ffprobe are optional external executables. Installed runtime components retain their upstream license files.

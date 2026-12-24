@@ -328,6 +328,41 @@ final class ClipScrubTests: XCTestCase {
     }
 
     @MainActor
+    func testWheelScrubbingSettlesOnTheExactCompatibleStill() async throws {
+        guard let path = ProcessInfo.processInfo.environment["VL_COMPATIBLE_SCRUB_TEST_VIDEO"],
+              CompatiblePreview.isAvailable else {
+            throw XCTSkip("Supply a WebM fixture with VL_COMPATIBLE_SCRUB_TEST_VIDEO and install FFmpeg.")
+        }
+        let root = URL(fileURLWithPath: "/private/tmp/vl-wheel-" + UUID().uuidString, isDirectory: true)
+        let media = root.appendingPathComponent("media", isDirectory: true)
+        try FileManager.default.createDirectory(at: media, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = URL(fileURLWithPath: path)
+        try FileManager.default.copyItem(at: source, to: media.appendingPathComponent("clip.webm"))
+        let catalog = Catalog(arguments: ["--test-control", root.appendingPathComponent("control").path])
+        _ = try catalog.native.execute(["scan", media.path], input: nil, progress: nil, cancelled: {})
+        let store = LibraryStore(catalog: catalog)
+        defer { store.previewVisible = false }
+        store.start()
+        try await waitFor { store.isReady && !store.busy && store.results.videos.count == 1 }
+        store.selectVideo(try XCTUnwrap(store.results.videos.first))
+        try await waitFor { store.canBrowseFrames && store.duration != nil }
+        XCTAssertNil(store.player)
+        let duration = try XCTUnwrap(store.duration)
+        let target = duration * 0.425
+        store.movePreviewWithWheel(by: duration * 0.875)
+        store.movePreviewWithWheel(by: -duration * 0.45)
+        XCTAssertTrue(store.isWheelScrubbing)
+        XCTAssertEqual(try XCTUnwrap(store.previewTime), target, accuracy: 0.001)
+        store.finishPreviewWheel()
+        try await waitFor { !store.seekingPreview }
+        XCTAssertFalse(store.isScrubbing)
+        XCTAssertFalse(store.previewSeekFailed)
+        let expected = await CompatiblePreview.timelineFrame(for: source, at: target, duration: duration)
+        XCTAssertEqual(try XCTUnwrap(store.stillPreview?.tiffRepresentation), try XCTUnwrap(expected?.tiffRepresentation))
+    }
+
+    @MainActor
     func testCompatiblePreviewClampsSeeksToTheVideoTrackWhenAudioRunsLonger() async throws {
         guard let folder = ProcessInfo.processInfo.environment["VL_RELIABILITY_FIXTURES"],
               CompatiblePreview.isAvailable else { throw XCTSkip("Supply a WebM fixture with a longer audio track.") }
@@ -478,6 +513,59 @@ final class ClipScrubTests: XCTestCase {
         try await waitFor { !store.seekingPreview && player.rate > 0 }
         XCTAssertFalse(store.isScrubbing)
         store.previewVisible = false
+    }
+
+    @MainActor
+    func testNativeWheelScrubbingAccumulatesAndRestoresPlayback() async throws {
+        guard let path = ProcessInfo.processInfo.environment["VL_SCRUB_TEST_VIDEO"] else {
+            throw XCTSkip("Supply a local MP4 fixture of at least 20 seconds with VL_SCRUB_TEST_VIDEO.")
+        }
+        let root = URL(fileURLWithPath: "/private/tmp/vl-native-wheel-" + UUID().uuidString, isDirectory: true)
+        let media = root.appendingPathComponent("media", isDirectory: true)
+        try FileManager.default.createDirectory(at: media, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: media.appendingPathComponent("clip.mp4"))
+        let catalog = Catalog(arguments: ["--test-control", root.appendingPathComponent("control").path])
+        _ = try catalog.native.execute(["scan", media.path], input: nil, progress: nil, cancelled: {})
+        let store = LibraryStore(catalog: catalog)
+        defer { store.previewVisible = false }
+        store.start()
+        try await waitFor { store.isReady && !store.busy && store.results.videos.first?.isPending == false }
+        store.selectVideo(try XCTUnwrap(store.results.videos.first))
+        try await waitFor { store.player != nil && (store.duration ?? 0) >= 20 }
+        let player = try XCTUnwrap(store.player)
+        store.seekPreview(7.375, allowApproximate: false)
+        try await waitFor { !store.seekingPreview && abs(player.currentTime().seconds - 7.375) < 0.001 }
+
+        store.movePreviewWithWheel(by: 3.5)
+        store.movePreviewWithWheel(by: -0.625)
+        XCTAssertTrue(store.isWheelScrubbing)
+        XCTAssertEqual(try XCTUnwrap(store.previewTime), 10.25, accuracy: 0.001)
+        try await waitFor { abs(player.currentTime().seconds - 10.25) < 0.18 }
+        store.finishPreviewWheel()
+        try await waitFor { !store.seekingPreview && abs(player.currentTime().seconds - 10.25) < 0.001 }
+        XCTAssertFalse(store.isScrubbing)
+
+        // A drag on the timeline takes over from an unfinished wheel gesture.
+        store.movePreviewWithWheel(by: -100)
+        XCTAssertEqual(store.previewTime, 0)
+        store.handleTimeline(.preview(3.5))
+        store.finishPreviewWheel()
+        XCTAssertTrue(store.isScrubbing)
+        XCTAssertFalse(store.isWheelScrubbing)
+        store.handleTimeline(.release(4.25))
+        try await waitFor { !store.seekingPreview && abs(player.currentTime().seconds - 4.25) < 0.001 }
+
+        player.play()
+        try await waitFor { player.rate > 0 }
+        let playbackTime = player.currentTime().seconds
+        store.movePreviewWithWheel(by: 6)
+        XCTAssertTrue(store.isWheelScrubbing)
+        XCTAssertEqual(try XCTUnwrap(store.previewTime), playbackTime + 6, accuracy: 0.05)
+        XCTAssertEqual(player.rate, 0)
+        store.finishPreviewWheel()
+        try await waitFor { !store.seekingPreview && player.rate > 0 }
+        XCTAssertFalse(store.isScrubbing)
     }
 
     @MainActor

@@ -5,11 +5,17 @@ import hashlib
 import http.client
 import re
 import shutil
+import subprocess
+import sys
+import tempfile
 import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from index_storage import private_directory
 
@@ -22,6 +28,10 @@ NETWORK_ERRORS = (urllib.error.URLError, http.client.HTTPException, TimeoutError
 
 
 class DownloadError(ValueError):
+    pass
+
+
+class DownloadStopped(Exception):
     pass
 
 
@@ -41,6 +51,57 @@ class Redirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+@dataclass
+class SystemResponse:
+    status: int
+    headers: http.client.HTTPMessage
+    body: BinaryIO
+
+    def read(self, size):
+        return self.body.read(size)
+
+
+@contextmanager
+def open_system_range(url, headers, size):
+    # Apple's curl uses system HTTPS trust even when Python has no CA bundle.
+    for _ in range(6):
+        if not allowed_url(url):
+            raise DownloadError("下载重定向超出组件来源范围")
+        with tempfile.TemporaryFile() as errors, subprocess.Popen([
+            "/usr/bin/curl", "--disable", "--silent", "--show-error", "--include",
+            "--http1.1", "--suppress-connect-headers", "--globoff", "--proto", "=https",
+            "--connect-timeout", str(TIMEOUT), "--speed-limit", "1", "--speed-time", str(TIMEOUT),
+            "--max-time", str(4 * TIMEOUT), "--max-filesize", str(size),
+            *(part for key, value in headers.items() for part in ("--header", f"{key}: {value}")),
+            "--url", url,
+        ], stdout=subprocess.PIPE, stderr=errors) as process:
+            try:
+                line = process.stdout.readline()
+                match = re.match(rb"HTTP/1\.[01] (\d{3})\b", line)
+                if not match:
+                    errors.seek(0)
+                    detail = errors.read(320).decode("utf-8", "replace").strip()
+                    raise http.client.HTTPException(detail or "下载源未返回 HTTP 响应")
+                status = int(match[1])
+                fields = http.client.parse_headers(process.stdout)
+                location = fields.get("Location")
+                if status in (301, 302, 303, 307, 308) and location:
+                    url = urllib.parse.urljoin(url, location)
+                    continue
+                if status >= 400:
+                    raise urllib.error.HTTPError(url, status, f"HTTP {status}", fields, None)
+                yield SystemResponse(status, fields, process.stdout)
+                if process.wait():
+                    errors.seek(0)
+                    detail = errors.read(320).decode("utf-8", "replace").strip()
+                    raise http.client.HTTPException(detail or "下载未完成")
+                return
+            finally:
+                if process.poll() is None:
+                    process.kill()
+    raise DownloadError("组件下载重定向次数过多")
+
+
 def open_range(url, start, end, attempt):
     if not allowed_url(url):
         raise DownloadError("无效的组件下载地址")
@@ -53,6 +114,8 @@ def open_range(url, start, end, attempt):
         url = urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
     headers = {"User-Agent": "VideoLocator", "Accept-Encoding": "identity",
                "Range": f"bytes={start}-{end}"}
+    if sys.platform == "darwin":
+        return open_system_range(url, headers, end - start + 1)
     return urllib.request.build_opener(Redirect()).open(urllib.request.Request(url, headers=headers), timeout=TIMEOUT)
 
 
@@ -82,7 +145,9 @@ def receive_piece(entry, path, start, end, stop):
                 with temp.open("wb") as dest:
                     while remaining:
                         if stop.is_set():
-                            return
+                            # Unwind the response before waiting for curl, which
+                            # may be blocked writing its remaining body.
+                            raise DownloadStopped
                         data = response.read(min(READ_SIZE, remaining))
                         if not data:
                             raise http.client.IncompleteRead(b"", remaining)
@@ -90,8 +155,10 @@ def receive_piece(entry, path, start, end, stop):
                         remaining -= len(data)
                     if response.read(1):
                         raise http.client.HTTPException("下载分段大于预期")
-                temp.replace(path)
-                return
+            temp.replace(path)
+            return
+        except DownloadStopped:
+            return
         except NETWORK_ERRORS as error:
             if isinstance(error, urllib.error.HTTPError) and error.code in (401, 404, 410):
                 raise DownloadError(f"{entry['file']} 的来源不可用（HTTP {error.code}）") from None

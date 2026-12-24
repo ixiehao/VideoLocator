@@ -12,6 +12,7 @@ import tempfile
 import uuid
 
 from index_storage import check_private, exists
+from library_catalog_store import catalog_files_are_absent
 
 
 class LibraryRegistry:
@@ -63,7 +64,7 @@ class LibraryRegistry:
         finally:
             temporary.unlink(missing_ok=True)
 
-    def register(self, root, library_id):
+    def register(self, root, library_id, *, verified_catalog=False):
         root = Path(root).resolve(strict=True)
         if not root.is_dir():
             raise ValueError('素材库目录不可用')
@@ -75,7 +76,9 @@ class LibraryRegistry:
                     raise ValueError('此位置的素材库身份已变化，原记录未更改')
                 return item
         same = [item for item in items if item['library_id'] == library_id]
-        offline = [item for item in same if not Path(item['root']).exists()]
+        offline = [item for item in same if (
+            catalog_files_are_absent(item['root']) if verified_catalog else not Path(item['root']).exists()
+        )]
         if len(same) == 1 and len(offline) == 1:
             offline[0]['root'] = str(root)
             self.write(items)

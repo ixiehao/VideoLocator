@@ -3,6 +3,7 @@ import AVKit
 import Foundation
 import os
 import CoreMedia
+import MediaPlayback
 
 enum SearchMode: String, CaseIterable {
     case visual = "画面"
@@ -132,6 +133,7 @@ final class LibraryStore: ObservableObject {
     @Published private(set) var seekingPreview = false
     @Published private(set) var previewSeekFailed = false
     @Published private var beforeScrub: (time: Double, resumePlayback: Bool)?
+    @Published private var wheelScrubTarget: TimeInterval?
     @Published private(set) var duration: TimeInterval?
     @Published private var savedMarks: [ManualMark] = []
     @Published private(set) var tags: [String] = []
@@ -285,7 +287,7 @@ final class LibraryStore: ObservableObject {
         let submitting = submittedIDs(for: target)
         return markDrafts[target]?.contains { !submitting.contains($0.id) } ?? false
     }
-    var previewTime: Double? { selectedHitTime ?? (checkingPreviewIndex ? nil : video?.hitTime) }
+    var previewTime: Double? { wheelScrubTarget ?? selectedHitTime ?? (checkingPreviewIndex ? nil : video?.hitTime) }
     var quickBrowseFile: Video? { previewFile }
     var canBrowseFrames: Bool { !loadingPreview && (player != nil || stillPreview != nil) }
     var canSetCover: Bool {
@@ -293,6 +295,11 @@ final class LibraryStore: ObservableObject {
             previewIndexWriteWarning == nil && !isMovingCurrentVideo && video?.isPending == false
     }
     var isScrubbing: Bool { beforeScrub != nil }
+    var isWheelScrubbing: Bool { wheelScrubTarget != nil }
+    var canUsePreviewWheel: Bool {
+        guard !isSwitchingLibrary, canBrowseFrames, let duration, duration.isFinite, duration > 0 else { return false }
+        return !isScrubbing || isWheelScrubbing
+    }
     var isTestLibrary: Bool { catalog.testDatabase != nil || catalog.testControl != nil }
     var supportsStorageSettings: Bool { catalog.testDatabase == nil }
     var isReady: Bool { ready }
@@ -332,7 +339,7 @@ final class LibraryStore: ObservableObject {
             needsSidecarCleanup = !isTestLibrary
             refreshMountedLibraries(reconnect: false, discover: true)
             refreshCurrentTags()
-            if catalog.native.hasVisualSelection || catalog.testDatabase != nil {
+            if CatalogRuntime.supportsVisualSearch && catalog.native.hasVisualSelection || catalog.testDatabase != nil {
                 Task {
                     if let state: ModelState = try? await catalog.run(["model-state"]), !visualEnabled {
                         updateVisualState(state.visualEnabled)
@@ -1146,8 +1153,8 @@ final class LibraryStore: ObservableObject {
     }
 
     private func boundedPreviewTime(_ time: Double, duration: Double?) -> Double {
-        guard time.isFinite else { return 0 }
-        return max(0, min(time, duration.map { max(0, $0 - 0.01) } ?? time))
+        // The last readable frame is just before the end of the track.
+        PlaybackTime.bounded(time, duration: duration.map { max(0, $0 - 0.01) } ?? time)
     }
 
     private func seek(_ player: AVPlayer, to seconds: Double, allowApproximate: Bool = true,
@@ -1157,16 +1164,15 @@ final class LibraryStore: ObservableObject {
             !Task.isCancelled && isCurrent() && self.player === player && player.currentItem === item && item.status == .readyToPlay
         }
         let end = [item.duration.seconds, duration ?? .nan].first { $0.isFinite && $0 > 0 }
-        let time = CMTime(seconds: boundedPreviewTime(seconds, duration: end), preferredTimescale: 60000)
+        let time = boundedPreviewTime(seconds, duration: end)
         // AVPlayer can interrupt a seek while settling a preceding drag or seek.
         // Retry the exact position only while this request and item are current.
         for _ in 0..<2 {
             guard canSeek() else { return false }
-            if await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { return canSeek() }
+            if await PlaybackSeek.to(player, seconds: time) { return canSeek() }
         }
         guard canSeek() else { return false }
-        let tolerance = CMTime(seconds: allowApproximate ? 1 : 1.0 / 30, preferredTimescale: 60000)
-        let reached = await player.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance)
+        let reached = await PlaybackSeek.to(player, seconds: time, tolerance: allowApproximate ? 1 : 1.0 / 30)
         return reached && canSeek()
     }
 
@@ -1344,7 +1350,9 @@ final class LibraryStore: ObservableObject {
         guard !isSwitchingLibrary else { return }
         noteMarkingActivity()
         switch action {
-        case .preview(let time): scrubPreview(at: time)
+        case .preview(let time):
+            if isWheelScrubbing { wheelScrubTarget = nil }
+            scrubPreview(at: time)
         case .release(let time): seekPreview(time, resumePlayback: beforeScrub?.resumePlayback ?? false, allowApproximate: false)
         case .cancel:
             if let beforeScrub {
@@ -1352,6 +1360,24 @@ final class LibraryStore: ObservableObject {
             }
         case .seek(let time, let resume): seekPreview(time, resumePlayback: resume, allowApproximate: false)
         }
+    }
+
+    func movePreviewWithWheel(by delta: TimeInterval) {
+        guard canUsePreviewWheel, let duration, delta.isFinite, delta != 0 else { return }
+        // Accumulate against the requested position, since decoding may still
+        // be presenting an earlier frame when the next event arrives.
+        let current = (seekingPreview ? selectedHitTime : nil) ?? player?.currentTime().seconds ?? displayedStillTime
+        let anchor = wheelScrubTarget ?? boundedPreviewTime(current, duration: duration)
+        let target = boundedPreviewTime(anchor + delta, duration: duration)
+        guard target != anchor else { return }
+        wheelScrubTarget = target
+        noteMarkingActivity()
+        scrubPreview(at: target)
+    }
+
+    func finishPreviewWheel() {
+        guard let target = wheelScrubTarget else { return }
+        handleTimeline(.release(target))
     }
 
     private func scrubPreview(at time: Double) {
@@ -1375,9 +1401,7 @@ final class LibraryStore: ObservableObject {
                 let device = previewFile?.mountedVolumeDevice
                 let previewPriority = catalog.native.diskReads.beginPreview(on: device)
                 defer { catalog.native.diskReads.endPreview(previewPriority) }
-                let target = CMTime(seconds: position, preferredTimescale: 60_000)
-                let tolerance = CMTime(value: 90, timescale: 600)
-                _ = await player.seek(to: target, toleranceBefore: tolerance, toleranceAfter: tolerance)
+                _ = await PlaybackSeek.to(player, seconds: position, tolerance: 0.15)
             }
         } else if let file = previewFile {
             let slot = CompatiblePreview.scrubSlot(at: at, duration: duration)
@@ -1421,6 +1445,7 @@ final class LibraryStore: ObservableObject {
     }
 
     private func stopScrubbing() {
+        if isWheelScrubbing { wheelScrubTarget = nil }
         guard isScrubbing else { return }
         scrubRequests.cancel()
         player?.currentItem?.cancelPendingSeeks()
