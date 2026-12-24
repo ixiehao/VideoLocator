@@ -339,7 +339,7 @@ final class LibraryStore: ObservableObject {
             needsSidecarCleanup = !isTestLibrary
             refreshMountedLibraries(reconnect: false, discover: true)
             refreshCurrentTags()
-            if CatalogRuntime.supportsVisualSearch && catalog.native.hasVisualSelection || catalog.testDatabase != nil {
+            if (CatalogRuntime.supportsVisualSearch && catalog.native.hasVisualSelection) || catalog.testDatabase != nil {
                 Task {
                     if let state: ModelState = try? await catalog.run(["model-state"]), !visualEnabled {
                         updateVisualState(state.visualEnabled)
@@ -735,17 +735,23 @@ final class LibraryStore: ObservableObject {
         let previousFolder = results.displayedFolder
         let sourceArgs = (selectedFolder.map { ["--source", String($0)] } ?? []) + (favoritesOnly ? ["--favorites"] : [])
         let sortArgs = catalog.testDatabase == nil ? fileSort.arguments : []
-        let args: [String]
+        var args: [String]
         if searchMode == .marks && !searchTerm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             args = ["mark-search", "--page", String(page)] + sourceArgs + sortArgs
-                + (selectedSearchTag == query && selectedSearchTag != nil ? ["--exact"] : []) + ["--", query]
+            if selectedSearchTag == query && selectedSearchTag != nil { args.append("--exact") }
+            args += ["--", query]
         } else if searchMode == .action {
             args = ["action-search", "--action", actionKind.rawValue, "--page", String(page)]
-                + (includeUncertainActions ? ["--include-uncertain"] : []) + sourceArgs
+            if includeUncertainActions { args.append("--include-uncertain") }
+            args += sourceArgs
         } else {
-            args = [visual ? "visual-search" : "browse", "--page", String(page), "--days", String(searchMode == .marks ? 0 : days)]
-                + (visual ? ["--group-by-video"] : []) + (!visual && searchMode != .marks && indexedOnly ? ["--indexed"] : [])
-                + sourceArgs + (visual ? [] : sortArgs) + ["--", searchTerm]
+            let dayLimit = searchMode == .marks ? 0 : days
+            args = [visual ? "visual-search" : "browse", "--page", String(page), "--days", String(dayLimit)]
+            if visual { args.append("--group-by-video") }
+            if !visual && searchMode != .marks && indexedOnly { args.append("--indexed") }
+            args += sourceArgs
+            if !visual { args += sortArgs }
+            args += ["--", searchTerm]
         }
         let publishFirstPage = catalog.testDatabase == nil && args.first == "browse"
             && results.sources.isEmpty && selectedFolder == nil && selectedVideo == nil
