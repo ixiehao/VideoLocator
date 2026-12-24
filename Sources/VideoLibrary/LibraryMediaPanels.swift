@@ -1,4 +1,5 @@
 import AVKit
+import MediaPlayback
 import SwiftUI
 
 struct FavoriteMenuButton: View {
@@ -189,6 +190,9 @@ struct LibraryPreviewPane: View {
             markLabel = ""
             expandedPlayer = false
         }
+        .onChange(of: expandedPlayer) { _, expanded in
+            if expanded { store.finishPreviewWheel() }
+        }
         .sheet(isPresented: $expandedPlayer) {
             ExpandedClipPlayer(store: store) { expandedPlayer = false }
         }
@@ -230,6 +234,9 @@ struct LibraryPreviewPane: View {
                             .foregroundStyle(.white.opacity(0.7))
                     }
                 }
+                .playbackWheelSeek(isEnabled: !expandedPlayer && store.canUsePreviewWheel,
+                                   onMove: store.movePreviewWithWheel, onEnd: store.finishPreviewWheel)
+                .onDisappear(perform: store.finishPreviewWheel)
             if !expandedPlayer && store.canBrowseFrames {
                 clipControls(store)
             }
@@ -508,6 +515,9 @@ private struct ExpandedClipPlayer: View {
                         Text(VL("视频不可用")).foregroundStyle(.white.opacity(0.8))
                     }
                 }
+                .playbackWheelSeek(isEnabled: store.canUsePreviewWheel,
+                                   onMove: store.movePreviewWithWheel, onEnd: store.finishPreviewWheel)
+                .onDisappear(perform: store.finishPreviewWheel)
                 if store.canBrowseFrames { clipControls(store) }
             }
             .clipShape(.rect(cornerRadius: 8))
@@ -884,7 +894,7 @@ private struct LibraryClipPlayer: NSViewRepresentable {
 private func clipControls(_ store: LibraryStore) -> some View {
     VStack(spacing: 0) {
         ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
-                             seeking: store.seekingPreview, perform: store.handleTimeline)
+                             seeking: store.seekingPreview || store.isWheelScrubbing, perform: store.handleTimeline)
         if store.previewSeekFailed {
             Text(VL("无法定位到所选画面，请重试。"))
                 .font(.caption)

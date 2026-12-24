@@ -551,6 +551,7 @@ extension NativeCatalog {
         }
         if resumeOnly && first { return skippedResume() }
         var existingLibrary: NativeLibrary?
+        var reattached = false
         if !first {
             existingLibrary = try writer { () -> NativeLibrary? in
                 try checkRoot()
@@ -563,11 +564,14 @@ extension NativeCatalog {
                     guard let atRoot, atRoot.libraryID == identity, hasPendingScan(atRoot), !Self.exists(paused),
                           Self.indexWarningForReadOnlyVolume(at: root) == nil else { return nil }
                 }
-                if let prior, prior.root != root, Self.canonicalDirectory(prior.root) != nil { throw Self.unavailable }
+                if let prior, prior.root != root, !Self.catalogFilesAreAbsent(at: prior.root) {
+                    throw Self.ambiguousLocation
+                }
                 if let atRoot, atRoot.libraryID != identity { throw Self.unavailable }
                 let tentative = LibraryRegistration(id: prior?.id ?? 0, root: root, libraryID: identity)
                 let (checked, _) = try checkedCatalog(tentative, relocate: true)
                 let entry = try atRoot ?? register(root: root, identity: identity)
+                reattached = prior != nil && prior?.root != root
                 try setMarker(pendingMarker(entry.id))
                 if !resumeOnly { try clearMarker(paused) }
                 return NativeLibrary(entry: entry, source: checked.source)
@@ -611,6 +615,8 @@ extension NativeCatalog {
             registered = library.entry
             if first {
                 saveSummary(library.entry.id, ["id": library.entry.id, "root": root, "count": 0, "indexed_count": 0])
+            }
+            if first || reattached {
                 progress?(ScanRegistration.prefix + "{\"source_id\":\(library.entry.id)}")
             } else {
                 progress?("已发现素材库 · 正在检查变化…")

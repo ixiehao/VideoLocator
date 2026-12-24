@@ -98,6 +98,7 @@ struct VisualWorker {
         let embeddings = actions || CommandLine.arguments.contains("--embedding-frames")
         let streamFrames = embeddings && CommandLine.arguments.contains("--stream-frames")
         let tagSamples = CommandLine.arguments.contains("--tag-sample-frames")
+        let shotSampling = embeddings && !actions && !tagSamples && CommandLine.arguments.contains("--shot-sampling")
         let sceneLabels = !actions && (!embeddings || CommandLine.arguments.contains("--scene-labels"))
         if CommandLine.arguments.contains("--identifiers") {
             let request = VNClassifyImageRequest()
@@ -113,7 +114,7 @@ struct VisualWorker {
                 result = try await analyze(URL(fileURLWithPath: path), embeddings: embeddings, sceneLabels: sceneLabels, actions: actions,
                                            sampleTimes: request?.times, denseSamples: request?.dense == true,
                                            includeVision: request?.vision == true,
-                                           batchGeneration: tagSamples,
+                                           batchGeneration: tagSamples, shotSampling: shotSampling,
                                            emitFrame: streamFrames ? { write($0, using: encoder) } : nil)
             } catch {
                 result = Analysis(error: error.localizedDescription)
@@ -124,13 +125,13 @@ struct VisualWorker {
 
     private static func analyze(_ url: URL, embeddings: Bool, sceneLabels: Bool, actions: Bool, sampleTimes: [Double]?,
                                 denseSamples: Bool, includeVision: Bool,
-                                batchGeneration: Bool,
+                                batchGeneration: Bool, shotSampling: Bool,
                                 emitFrame: ((Frame) -> Void)?) async throws -> Analysis {
         if batchGeneration, let buffered = BufferedTagMedia(url: url) {
             let result = try? await analyzeAsset(buffered.asset, embeddings: embeddings, sceneLabels: sceneLabels,
                                                  actions: actions, sampleTimes: sampleTimes, denseSamples: denseSamples,
                                                  includeVision: includeVision,
-                                                 batchGeneration: true,
+                                                 batchGeneration: true, shotSampling: false,
                                                  emitFrame: emitFrame)
             withExtendedLifetime(buffered) {}
             if let result, result.error == nil { return result }
@@ -138,13 +139,14 @@ struct VisualWorker {
         return try await analyzeAsset(AVURLAsset(url: url), embeddings: embeddings, sceneLabels: sceneLabels,
                                       actions: actions, sampleTimes: sampleTimes, denseSamples: denseSamples,
                                       includeVision: includeVision,
-                                      batchGeneration: batchGeneration,
+                                      batchGeneration: batchGeneration, shotSampling: shotSampling,
                                       emitFrame: emitFrame)
     }
 
     private static func analyzeAsset(_ asset: AVURLAsset, embeddings: Bool, sceneLabels: Bool, actions: Bool, sampleTimes: [Double]?,
                                      denseSamples: Bool, includeVision: Bool,
-                                     batchGeneration: Bool, emitFrame: ((Frame) -> Void)?) async throws -> Analysis {
+                                     batchGeneration: Bool, shotSampling: Bool,
+                                     emitFrame: ((Frame) -> Void)?) async throws -> Analysis {
         let duration = try await asset.load(.duration).seconds
         guard duration.isFinite, duration > 0 else { return Analysis(error: "无法读取视频时长") }
         let generator = AVAssetImageGenerator(asset: asset)
@@ -169,6 +171,41 @@ struct VisualWorker {
             }
         } else {
             centers = (0..<count).map { duration * (Double($0) + 0.5) / Double(count) }
+        }
+        if shotSampling, let emitFrame, duration > LongVideoSampling.minimumDuration {
+            let classifier = sceneLabels ? SceneClassifier() : nil
+            var lastScene: (sample: LongVideoSampling.Sample, labels: [Observation])?
+            for begin in stride(from: 0, to: centers.count, by: LongVideoSampling.batchSize) {
+                let end = min(begin + LongVideoSampling.batchSize, centers.count)
+                let window = Array(centers[begin..<end])
+                let sampled = await LongVideoSampling.frames(in: window, with: generator)
+                result.missed += window.count - sampled.lazy.filter(\.isAnchor).count
+                for frame in sampled {
+                    let output: Frame? = autoreleasepool {
+                        let image = trimLetterbox(frame.image)
+                        guard let jpeg = encode(image) else { return nil }
+                        var labels: [Observation] = []
+                        if frame.isAnchor, let classifier {
+                            if let lastScene, frame.time - lastScene.sample.time <= 4,
+                               frame.distance(to: lastScene.sample) < 0.025 {
+                                labels = lastScene.labels
+                            } else if let observed = try? classifier.describe(image) {
+                                labels = observed
+                                lastScene = (frame, observed)
+                            }
+                        }
+                        return Frame(time: frame.time, labels: labels, jpeg: jpeg)
+                    }
+                    if let output {
+                        emitFrame(output)
+                        captured += 1
+                    } else {
+                        result.missed += 1
+                    }
+                }
+            }
+            if captured == 0 { result.error = "没有可以分析的视频画面" }
+            return result
         }
         if batchGeneration, let emitFrame {
             let featurePrint = includeVision ? VNGenerateImageFeaturePrintRequest() : nil
@@ -208,7 +245,8 @@ struct VisualWorker {
                             throw CocoaError(.fileWriteUnknown)
                         }
                         // Classifier failure must not discard a usable model input.
-                        let labels = sceneLabels ? (embeddings ? (try? describe(content)) ?? [] : try describe(content)) : []
+                        let labels = sceneLabels ? (embeddings ? (try? SceneClassifier().describe(content)) ?? []
+                                                               : try SceneClassifier().describe(content)) : []
                         return Frame(time: actual.seconds, labels: labels, jpeg: jpeg, window: actions ? index : nil)
                     }
                     captured += 1
@@ -245,30 +283,33 @@ struct VisualWorker {
         return (data as Data).base64EncodedString()
     }
 
-    private static func describe(_ image: CGImage) throws -> [Observation] {
-        let scene = VNClassifyImageRequest()
-        let people = VNDetectHumanRectanglesRequest()
-        let faces = VNDetectFaceRectanglesRequest()
-        let handler = VNImageRequestHandler(cgImage: image, options: [:])
-        try handler.perform([scene])
-        try? handler.perform([people, faces])
-        var labels = (scene.results ?? []).filter { $0.confidence >= 0.13 }
-            .prefix(20).map { Observation(label: $0.identifier, score: $0.confidence) }
-        if let person = people.results?.map(\.confidence).max(), person >= 0.55 {
-            labels.append(Observation(label: "local_person", score: min(0.92, person)))
-            if (people.results?.filter { $0.confidence >= 0.55 }.count ?? 0) >= 2 {
-                labels.append(Observation(label: "local_group", score: 0.88))
+    private final class SceneClassifier {
+        private let scene = VNClassifyImageRequest()
+        private let people = VNDetectHumanRectanglesRequest()
+        private let faces = VNDetectFaceRectanglesRequest()
+
+        func describe(_ image: CGImage) throws -> [Observation] {
+            let handler = VNImageRequestHandler(cgImage: image, options: [:])
+            try handler.perform([scene])
+            var labels = (scene.results ?? []).filter { $0.confidence >= 0.13 }
+                .prefix(20).map { Observation(label: $0.identifier, score: $0.confidence) }
+            guard (try? handler.perform([people, faces])) != nil else { return labels }
+            if let person = people.results?.map(\.confidence).max(), person >= 0.55 {
+                labels.append(Observation(label: "local_person", score: min(0.92, person)))
+                if (people.results?.filter { $0.confidence >= 0.55 }.count ?? 0) >= 2 {
+                    labels.append(Observation(label: "local_group", score: 0.88))
+                }
             }
+            if let face = faces.results?.map(\.confidence).max(), face >= 0.65 {
+                labels.append(Observation(label: "local_face", score: min(0.92, face)))
+            }
+            if let closeUp = faces.results?.filter({
+                $0.confidence >= 0.55 && $0.boundingBox.height >= 0.30
+            }).map({ $0.boundingBox.height }).max() {
+                labels.append(Observation(label: "local_face_close_up", score: Float(min(0.99, 0.54 + closeUp * 0.45))))
+            }
+            return labels
         }
-        if let face = faces.results?.map(\.confidence).max(), face >= 0.65 {
-            labels.append(Observation(label: "local_face", score: min(0.92, face)))
-        }
-        if let closeUp = faces.results?.filter({
-            $0.confidence >= 0.55 && $0.boundingBox.height >= 0.30
-        }).map({ $0.boundingBox.height }).max() {
-            labels.append(Observation(label: "local_face_close_up", score: Float(min(0.99, 0.54 + closeUp * 0.45))))
-        }
-        return labels
     }
 
     private static func trimLetterbox(_ image: CGImage) -> CGImage {

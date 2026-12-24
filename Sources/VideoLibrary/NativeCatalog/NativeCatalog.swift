@@ -210,7 +210,15 @@ final class NativeCatalog: @unchecked Sendable {
     }
 
     static var unavailable: CatalogError { CatalogError(text: "素材库不可用，请连接原磁盘并重试。") }
+    static var ambiguousLocation: CatalogError { CatalogError(text: "发现身份相同的素材库，无法安全判断是移动还是复制。") }
     static func exists(_ path: String) -> Bool { var info = stat(); return lstat(path, &info) == 0 }
+
+    static func catalogFilesAreAbsent(at root: String) -> Bool {
+        [catalogName, backupName].allSatisfy { name in
+            var info = stat()
+            return lstat(root + "/" + name, &info) != 0 && errno == ENOENT
+        }
+    }
 
     static func canonicalDirectory(_ path: String) -> String? {
         guard let buffer = realpath(path, nil) else { return nil }
@@ -336,8 +344,8 @@ final class NativeCatalog: @unchecked Sendable {
         }
         let same = list.indices.filter { list[$0].libraryID == identity }
         if let index = same.first {
-            guard same.count == 1, Self.canonicalDirectory(list[index].root) == nil else {
-                throw CatalogError(text: "发现身份相同的素材库，无法安全判断是移动还是复制。")
+            guard same.count == 1, Self.catalogFilesAreAbsent(at: list[index].root) else {
+                throw Self.ambiguousLocation
             }
             list[index].root = root
             try writeEntries(list)
@@ -395,16 +403,17 @@ final class NativeCatalog: @unchecked Sendable {
         return try checkedCatalog(entry, relocate: relocate)
     }
 
-    func inspectPortableLibrary(at root: String, excluding known: Set<UUID>) throws -> LibraryRegistration? {
+    func inspectPortableLibrary(at root: String, excluding known: Set<UUID>, reattaching moved: Set<UUID>) throws -> LibraryRegistration? {
         guard Self.canonicalDirectory(root) == root else { throw Self.unavailable }
         let identity = try portableIdentity(root)
-        guard let uuid = UUID(uuidString: identity), !known.contains(uuid) else { return nil }
+        guard let uuid = UUID(uuidString: identity), !known.contains(uuid) || moved.contains(uuid) else { return nil }
         let entry = LibraryRegistration(id: 0, root: root, libraryID: identity)
-        return try checkedCatalog(entry, relocate: false).0.entry
+        return try checkedCatalog(entry, relocate: false, inspectMovedRoot: moved.contains(uuid)).0.entry
     }
 
     // The caller has verified the directory and the portable backup identity.
-    func checkedCatalog(_ entry: LibraryRegistration, relocate: Bool) throws -> (NativeLibrary, CatalogDatabase) {
+    func checkedCatalog(_ entry: LibraryRegistration, relocate: Bool, inspectMovedRoot: Bool = false) throws
+        -> (NativeLibrary, CatalogDatabase) {
         let db = try CatalogDatabase(entry.root + "/" + Self.catalogName, readOnly: !relocate)
         let rows = try db.transaction(write: false) {
             guard try db.rows("PRAGMA user_version").first?.integer("user_version") == 1,
@@ -426,8 +435,11 @@ final class NativeCatalog: @unchecked Sendable {
                 volumeLocation(entry.root).map { $0.suffix.utf8.elementsEqual(old.suffix.utf8) }
             } ?? false
             if !windowsRoot && !sameRelativePath {
-                guard relocate, Self.canonicalDirectory(recordedRoot) == nil else { throw Self.unavailable }
-                try db.run("UPDATE sources SET root=? WHERE id=?", [.text(entry.root), .integer(row.integer("id"))])
+                guard relocate || inspectMovedRoot else { throw Self.unavailable }
+                guard Self.catalogFilesAreAbsent(at: recordedRoot) else { throw Self.ambiguousLocation }
+                if relocate {
+                    try db.run("UPDATE sources SET root=? WHERE id=?", [.text(entry.root), .integer(row.integer("id"))])
+                }
             }
         }
         return (NativeLibrary(entry: entry, source: row.integer("id")), db)

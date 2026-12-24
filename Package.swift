@@ -6,7 +6,8 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "VideoLibrary", resources: [.copy("Localization")]),
+        .target(name: "MediaPlayback", path: "Vendor/MediaPlayback/Sources"),
+        .executableTarget(name: "VideoLibrary", dependencies: ["MediaPlayback"], resources: [.copy("Localization")]),
         .executableTarget(name: "VisualWorker"),
         .testTarget(name: "VideoLibraryTests", dependencies: ["VideoLibrary"])
     ]

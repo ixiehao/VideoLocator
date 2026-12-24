@@ -169,7 +169,8 @@ class LibraryCatalogRouter:
                     local = next((entry for entry in video_index.source_counts(db, engine) if entry['id'] == source), None)
             if local:
                 entries.append({'id':item['id'], 'root':item['root'], 'count':local['count'],
-                                'indexed_count':local['indexed_count']})
+                                'indexed_count':local['indexed_count'],
+                                'picture_upgrade_count':local.get('picture_upgrade_count', 0)})
         return sorted(entries, key=lambda entry: entry['root'])
 
     def clean_sidecar_rows(self):
@@ -232,7 +233,7 @@ class LibraryCatalogRouter:
             with writer():
                 path, source, identity = store.relocate_library(root)
         with writer():
-            registered = self.registry.register(root, identity)
+            registered = self.registry.register(root, identity, verified_catalog=True)
             intent = self._scan_intent(registered['id'])
             self._set_scan_marker(intent)
             if preflight is not None:

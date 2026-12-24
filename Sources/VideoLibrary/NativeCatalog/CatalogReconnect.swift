@@ -98,7 +98,9 @@ extension NativeCatalog {
         let started = ProcessInfo.processInfo.systemUptime
         let registered = try entries()
         let registeredPaths = Set(registered.map(\.root))
-        let knownIdentities = try hiddenLibraries().union(registered.compactMap { UUID(uuidString: $0.libraryID) })
+        let hiddenIdentities = try hiddenLibraries()
+        let registrationsByIdentity = Dictionary(grouping: registered) { UUID(uuidString: $0.libraryID) }
+        let knownIdentities = hiddenIdentities.union(registered.compactMap { UUID(uuidString: $0.libraryID) })
         let mounts = Set(mountedPaths()).filter { volumeLocation($0)?.mount == $0 }
         var inspectedMounts: [String: stat] = [:]
         var candidates: [UUID: [LibraryRegistration]] = [:]
@@ -111,10 +113,18 @@ extension NativeCatalog {
             try diskReads.discovering(on: info.st_dev) {
                 let key = observationVolume(mount)?.key
                 let directories = try findPortableDirectories(on: mount, device: info.st_dev, key: key, check: check)
+                    .filter { !registeredPaths.contains($0) }
+                guard !directories.isEmpty else { return }
+                let moved = Set(registrationsByIdentity.compactMap { uuid, entries -> UUID? in
+                    guard let uuid, !hiddenIdentities.contains(uuid), entries.count == 1, let entry = entries.first,
+                          volumeLocation(entry.root)?.mount == mount,
+                          Self.catalogFilesAreAbsent(at: entry.root) else { return nil }
+                    return uuid
+                })
                 // List directories in a single pass, then open the index pairs.
-                for root in directories where !registeredPaths.contains(root) {
+                for root in directories {
                     try diskReads.wait(on: info.st_dev, checking: check)
-                    guard let candidate = try? inspectPortableLibrary(at: root, excluding: knownIdentities),
+                    guard let candidate = try? inspectPortableLibrary(at: root, excluding: knownIdentities, reattaching: moved),
                           let uuid = UUID(uuidString: candidate.libraryID) else { continue }
                     candidates[uuid, default: []].append(candidate)
                 }
@@ -146,8 +156,24 @@ extension NativeCatalog {
                 for candidate in unique {
                     try check()
                     guard let uuid = UUID(uuidString: candidate.libraryID), !hidden.contains(uuid),
-                          !identities.contains(uuid), !paths.contains(candidate.root),
+                          !paths.contains(candidate.root),
                           let mount = volumeLocation(candidate.root)?.mount, confirmedMounts.contains(mount) else { continue }
+                    if identities.contains(uuid) {
+                        let matches = entries.indices.filter { UUID(uuidString: entries[$0].libraryID) == uuid }
+                        guard matches.count == 1, let index = matches.first,
+                              registrationsByIdentity[uuid]?.first?.root == entries[index].root,
+                              volumeLocation(entries[index].root)?.mount == mount,
+                              Self.catalogFilesAreAbsent(at: entries[index].root) else { continue }
+                        var relocated = entries[index]
+                        relocated.root = candidate.root
+                        guard (try? openLibrary(relocated, relocate: true)) != nil else { continue }
+                        paths.remove(entries[index].root)
+                        paths.insert(relocated.root)
+                        entries[index] = relocated
+                        forgetSummary(relocated.id)
+                        added.append(relocated.id)
+                        continue
+                    }
                     let entry = newRegistration(root: candidate.root, identity: candidate.libraryID, excluding: ids)
                     paths.insert(entry.root)
                     identities.insert(uuid)

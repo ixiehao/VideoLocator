@@ -2,13 +2,15 @@
 
 Find the moment you need in your local video library. Browse and tag frames manually, or search indexed footage by describing what you want to see. Click a result to jump to its timestamp.
 
-[Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues) · [简体中文](README.zh-CN.md)
+[Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues)
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 <img src="website/assets/library-en.webp" width="760" alt="Video Locator library with a video selected, a frame preview, and manual tags">
 
 ## Install
 
-Download the `VideoLocator-<version>-Mac-AppleSilicon.dmg` for **Apple Silicon and macOS 14 or later**. Open it and drag Video Locator to Applications. The release page includes a SHA-256 checksum. The app is ad-hoc signed and has not been notarized by Apple.
+Choose the **Apple Silicon** or **Intel** DMG from [GitHub Releases](https://github.com/ixiehao/VideoLocator/releases/latest). Both builds require macOS 14 or later. Open it and drag Video Locator to Applications. The release page includes a SHA-256 checksum. The app is ad-hoc signed and has not been notarized by Apple.
 
 Libraries, system-supported previews, and manual tags work right away. The **Language** menu offers English, 简体中文, 繁體中文, and 日本語. To check for a new release, choose **Help → Check for Updates…**.
 
@@ -20,9 +22,13 @@ Choose **Video Locator → About Video Locator** to copy the installed version, 
 2. Select a video and use the timeline or the **Quick Browse** thumbnails to find a frame. Apply an existing label or type a new one in **Manual Marking**.
 3. Search by filename or tag. Click a tagged result to jump back to the marked frame. In **Tag Library**, you can manage labels or transfer tag names between libraries via import and export.
 
+Scroll over the preview image with a mouse or trackpad to move through the video. Hold Option to move in smaller increments. This works in the library preview and the enlarged player. Scrolling over the **Quick Browse** or marked thumbnails still moves the thumbnail strip.
+
 The list and grid sort by name by default. You can also sort by modification date, size, or folder.
 
 ## Search inside videos with a model
+
+Optional visual search requires Apple Silicon. The Intel build supports libraries, system-supported previews, and manual tags.
 
 1. Install the standard macOS build of **Python 3.14** and run it natively on Apple Silicon. In Video Locator, open **Models & Runtimes** and choose **Recheck**.
 2. Turn on **Enable Visual Search**, then select a model. Use **macOS Vision** for common scene and object keywords, or install **SigLIP 2 Base** and the **inference runtime** for queries written as descriptions.
@@ -35,7 +41,7 @@ Matches depend on the model and sampled frames. Brief scenes may be missed, and 
 
 ### Automatic tag suggestions
 
-Video Locator has an experimental SigLIP 2 workflow that uses manually labeled examples from a library to suggest the same tags at timestamps in other videos. Automatic tag suggestions are paused and have no user-facing control in v0.3.95. The released model workflow finds matching frames for you to review and tag.
+Video Locator has an experimental SigLIP 2 workflow that uses manually labeled examples from a library to suggest the same tags at timestamps in other videos. Automatic tag suggestions are paused and have no user-facing control in this release. The released model workflow finds matching frames for you to review and tag.
 
 ## Models and dependencies
 
@@ -53,7 +59,7 @@ Video Locator has an experimental SigLIP 2 workflow that uses manually labeled e
 
 ## Build from source
 
-Clone the `main` branch to build the macOS app. See the [build, packaging and test guide](docs/BUILDING.md). The `v0.3.95` tag records the first binary release. The open-source application is available on [`main`](https://github.com/ixiehao/VideoLocator/tree/main).
+Clone the `main` branch or check out the tag for a current release to build the macOS app. See the [build, packaging and test guide](docs/BUILDING.md). The `v0.3.95` tag records the first binary release. The open-source application is available on [`main`](https://github.com/ixiehao/VideoLocator/tree/main).
 
 ## Where your data stays
 

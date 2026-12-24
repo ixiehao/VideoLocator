@@ -743,3 +743,5 @@
 "请确认样本文件仍在素材库里。文件有变动时，可快速重新扫描。" = "Check that the sample files are still in the library. Run a quick rescan if files changed.";
 "设置画面检索" = "Set Up Visual Search";
 "开始画面检索" = "Start Visual Search";
+"更新画面索引" = "Update Visual Index";
+"画面检索需要 Apple Silicon。Intel 版支持素材库、视频预览和手动标签。" = "Visual search requires Apple Silicon. The Intel build supports libraries, video previews, and manual tags.";

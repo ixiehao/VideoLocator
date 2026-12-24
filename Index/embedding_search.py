@@ -21,6 +21,8 @@ PROFILE = Path(__file__).parent / "Model"
 DIST_PACKAGES = Path(__file__).parent / "PythonRuntime"
 PAGE_SIZE = 100
 LIMIT = 1000
+LONG_VIDEO_SECONDS = 480
+SHOT_ENGINE_SUFFIX = "-shots-v2"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS embedding_assets (
     engine TEXT NOT NULL, asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
@@ -47,6 +49,84 @@ PROMPTS = (
      "snow-covered mountain peaks", 0.074),
     (r"高塔|塔楼",
      "a tall tower", 0.079),
+)
+ARCHERY = re.compile(
+    r"拉.{0,2}弓|挽弓|开弓|開弓|张弓|張弓|弓弦|搭箭|射箭|弓箭|"
+    r"\b(?:archery|archers?|bowstrings?|bow and arrows?)\b|"
+    r"\b(?:aim\w*|draw\w*|pull\w*|nock\w*|shoot\w*)\b[^,.]{0,28}\b(?:bows?|arrows?)\b",
+    re.IGNORECASE,
+)
+TITLE_CARDS = re.compile(
+    r"片尾|片头|片頭|演职员|演職員|制作人员名单|製作人員名單|字幕|黑底白字|标题卡|標題卡|"
+    r"\b(?:credits?|subtitles?|title cards?|intertitles?|rolling text)\b",
+    re.IGNORECASE,
+)
+TITLE_PROMPTS = (
+    "end credits of a film listing cast and crew names",
+    "a black screen with white titles and movie credits",
+)
+ARCHERY_PROMPTS = (
+    "drawing a bow",
+    "pulling back a taut bowstring",
+    "an arrow nocked on a drawn bow",
+)
+DEVICE = re.compile(
+    r"控制(?:台|臺|面板)|主控台|[顯显]示[屏器]|屏幕|螢幕|设备|設備|儀表|仪表|"
+    r"\b(?:consoles?|screens?|displays?|machines?|devices?|(?:control|instrument) panels?)\b",
+    re.IGNORECASE,
+)
+ERROR_MESSAGE = re.compile(
+    r"报错|報錯|错误|錯誤|故障|警告|警報|警报|\b(?:errors?|warnings?|faults?|alarms?)\b",
+    re.IGNORECASE,
+)
+STATUS_MESSAGE = re.compile(
+    r"提示|訊息|信息|状态|狀態|回放|\b(?:messages?|status|indicators?|playback)\b",
+    re.IGNORECASE,
+)
+STATUS_COLORS = {
+    "red": r"红|紅|\bred\b",
+    "green": r"绿|綠|\bgreen\b",
+    "blue": r"蓝|藍|\bblue\b",
+    "white": r"白|\bwhite\b",
+    "orange": r"橙|\borange\b",
+}
+DEVICE_PROMPTS = (
+    "a physical control panel with a built-in screen and buttons",
+    "an electronic instrument display in a machine",
+    "a computer console with a screen",
+)
+STATUS_PROMPTS = (
+    "a status message on a display",
+    "an electronic control panel with illuminated words",
+    "a closeup of a screen with a status message in large letters",
+)
+ERROR_PROMPTS = (
+    "a device displaying an error message on its control panel",
+    "an illuminated error indicator on an electronic control panel",
+    "an error message displayed on a machine",
+)
+SCREEN_FOILS = (
+    (0.08, 1.0, (
+        "a dark or unlit red object without visible lettering",
+        "a dark scene with no artificial light sources",
+        "a red object in a dark environment with no display",
+        "a red glow in a dark scene with no electronic screen",
+    )),
+    (0.066, 1.3, (
+        "film credits with columns of cast and crew names over a background image",
+        "several columns of names in the movie credits over a colored background",
+        "rolling movie credits listing the production crew",
+        "a title card with small white lines of text over the movie picture",
+    )),
+)
+ALERT_TEXT = (
+    "large dark lettering on a bright rectangular warning sign",
+    "an illuminated rectangle with a large word in dark letters",
+    "bold text on a single colored bar in an electronic interface",
+)
+DISPLAY_GRAPHICS = (
+    "a computer display showing blue text and green charts",
+    "a status display with green or blue indicators",
 )
 VEHICLE_PROMPTS = {
     "car": ("a car", "a four-wheeled passenger car"),
@@ -105,11 +185,157 @@ def query_embedding(model, query):
     if not model.config.get("use_scene_evidence") or len(query) > 18:
         return vector, threshold
     for pattern, phrase, threshold in PROMPTS:
-        if re.search(pattern, query):
+        if match := re.search(pattern, query):
             english = model.encode_text(f"this is a photo of {phrase}")
-            vector = vector * 0.18 + english * 0.82
+            # Preserve modifiers in a longer description, such as the setting
+            # or the object involved in the translated action.
+            original = 0.18 if match.span() == (0, len(query)) else 0.72
+            vector = vector * original + english * (1 - original)
             return vector / model.np.linalg.norm(vector), threshold
     return vector, model.config["minimum_cosine"]
+
+
+class ScreenStatusEvidence:
+    def __init__(self, model, query):
+        self.np = model.np
+        self.device = self.mean_text(model, DEVICE_PROMPTS)
+        self.status = self.mean_text(model, STATUS_PROMPTS)
+        self.foils = [(self.mean_text(model, phrases), floor, weight)
+                      for floor, weight, phrases in SCREEN_FOILS]
+        error = bool(ERROR_MESSAGE.search(query))
+        if error:
+            self.status = 0.69 * self.mean_text(model, ERROR_PROMPTS) + 0.31 * self.status
+        self.original_weight = 0.15 if error else 0.20
+        self.rival_color = None
+        self.color_contrast = None
+        self.alert_text_contrast = None
+        colors = [name for name, pattern in STATUS_COLORS.items() if re.search(pattern, query, re.IGNORECASE)]
+        if len(colors) == 1:
+            color = colors[0]
+            references = [other for other in STATUS_COLORS if other != color and other != "orange"]
+            requested = self.color_embedding(model, color)
+            average = self.np.mean([self.color_embedding(model, other) for other in references], axis=0)
+            self.color_contrast = (requested - average) * (0.74 if error else 0.40)
+            if color == "red":
+                self.rival_color = self.color_embedding(model, "orange") - requested
+                if error:
+                    # Separate a warning word from charts and normal status displays.
+                    self.alert_text_contrast = self.mean_text(model, ALERT_TEXT) - self.mean_text(model, DISPLAY_GRAPHICS)
+
+    @staticmethod
+    def mean_text(model, phrases):
+        return model.np.mean([model.encode_text(phrase) for phrase in phrases], axis=0)
+
+    @classmethod
+    def color_embedding(cls, model, color):
+        return cls.mean_text(model, (
+            f"a {color} message on a screen",
+            f"{color} lettering on an electronic display",
+            f"a {color} indicator on a control panel",
+        ))
+
+    def scores(self, matrix, full):
+        device = matrix @ self.device
+        status = matrix @ self.status
+        score = self.original_weight * full + 0.38 * device + (0.62 - self.original_weight) * status
+        if self.color_contrast is not None:
+            score += matrix @ self.color_contrast
+        if self.rival_color is not None:
+            # Orange skies can be similar to red display warnings in the text model.
+            score -= 0.24 * self.np.clip(matrix @ self.rival_color, 0, 0.08)
+        for vector, floor, weight in self.foils:
+            score -= weight * self.np.clip(matrix @ vector - floor, 0, 0.07)
+        if self.alert_text_contrast is not None:
+            score += 0.35 * self.np.clip(matrix @ self.alert_text_contrast, -0.06, 0.08)
+        return self.np.where((device >= 0.053) & (status >= 0.062), score, -self.np.inf)
+
+
+class QueryRanking:
+    def __init__(self, model, query):
+        self.model = model
+        self.vector, self.threshold = query_embedding(model, query)
+        self.subject = None
+        self.caption = None
+        self.title_card = None
+        self.screen_status = None
+        self.archery = None
+        self.bow_subject = None
+        self.detailed = False
+        self.chinese = bool(re.search(r"[\u3400-\u9fff]", query))
+        if model.kind != "siglip2" or not model.config.get("use_scene_evidence"):
+            return
+
+        if self.chinese:
+            modifier, separator, subject = query.rpartition("的")
+            self.detailed = len(query) >= 7
+            translated = any(re.search(pattern, query) for pattern, _, _ in PROMPTS)
+            if separator and len(modifier) >= 3 and 2 <= len(subject) <= 8 and not translated:
+                self.caption = model.encode_text(f"一张描绘{query}的图像")
+                self.subject = model.encode_text(subject)
+        else:
+            relation = re.search(r"\b(?:above|below|beside|behind|against|near|inside|under|in|on|with|at)\b",
+                                 query, re.IGNORECASE)
+            self.detailed = len(query.split()) >= 5
+            if self.detailed:
+                self.caption = model.encode_text(f"this is a photo of {query}")
+            if relation and len(query[:relation.start()].split()) >= 2:
+                subject = query[:relation.start()].strip()
+                # A clause that introduces an action carries information of its
+                # own. Only a short noun phrase supplies independent evidence.
+                if len(subject.split()) <= 4 and not re.search(r"\b\w+(?:ing|ed)\b", subject):
+                    self.subject = model.encode_text(f"this is a photo of {subject}")
+        if not TITLE_CARDS.search(query):
+            self.title_card = model.np.mean([model.encode_text(prompt) for prompt in TITLE_PROMPTS], axis=0)
+            if DEVICE.search(query) and (ERROR_MESSAGE.search(query) or STATUS_MESSAGE.search(query)):
+                self.screen_status = ScreenStatusEvidence(model, query)
+                self.threshold = 0.072
+                self.detailed = True
+        if action := ARCHERY.search(query):
+            self.detailed = True
+            self.archery = model.np.stack([model.encode_text(prompt) for prompt in ARCHERY_PROMPTS], axis=1)
+            if self.chinese:
+                self.bow_subject = self.subject
+            else:
+                actor = query[:action.start()].strip()
+                if 2 <= len(actor.split()) <= 6:
+                    self.bow_subject = model.encode_text(actor)
+
+    def scores(self, matrix):
+        full = matrix @ self.vector
+        if self.caption is not None:
+            full = full * 0.55 + (matrix @ self.caption) * 0.45
+        if self.archery is not None:
+            action = matrix @ self.archery
+            strongest = action.max(axis=1)
+            actor = matrix @ self.bow_subject if self.bow_subject is not None else full
+            # A stationary subject can match the sentence well. Give the
+            # drawn bow evidence independent control over candidate admission.
+            score = strongest * 0.80 + action.mean(axis=1) * 0.20
+            score += self.model.np.clip(actor - 0.07, -0.036, 0.036) * 0.18
+            actor_supported = self.bow_subject is None or actor >= 0.052
+            full = self.model.np.where((strongest >= 0.078) & actor_supported, score, -self.model.np.inf)
+        elif self.screen_status is not None:
+            full = self.screen_status.scores(matrix, full)
+        elif self.subject is not None:
+            subject = matrix @ self.subject
+            if self.chinese:
+                full = self.model.np.minimum(full, subject)
+            else:
+                full += 0.5 * self.model.np.clip(subject - full, -0.035, 0.035)
+        if self.title_card is not None:
+            card = matrix @ self.title_card
+            full -= self.model.np.clip(card - 0.085, 0, 0.06)
+        return full
+
+    def admitted(self, score, scene):
+        if self.detailed:
+            return score >= self.threshold or (scene is not None and score >= self.threshold - 0.006)
+        return score >= self.threshold or scene is not None
+
+    def scene_bonus(self, confidence):
+        # A recognized background can support a description. On its own it
+        # cannot establish a subject, action or relationship in that description.
+        return (0.016 if self.detailed else 0.11) * math.sqrt(confidence)
 
 
 def profile(path):
@@ -120,6 +346,12 @@ def has_embeddings(db):
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE name = 'embedding_assets' AND type = 'table'"
     ).fetchone() is not None
+
+
+def index_join(engine):
+    return ("LEFT JOIN embedding_assets v ON v.asset_id = l.asset_id AND v.engine = coalesce("
+            "(SELECT engine FROM embedding_assets newer WHERE newer.asset_id = l.asset_id AND newer.engine = ?), ?)",
+            (engine + SHOT_ENGINE_SUFFIX, engine))
 
 
 class Model:
@@ -246,15 +478,21 @@ class Model:
 def index(db, worker, resolve, directory=PROFILE, source=None, progress=None, *, writer=nullcontext):
     config = profile(directory)
     with_scenes = config.get("use_scene_evidence", False)
+    shot_sampling = config["kind"] == "siglip2"
+    engine = config["engine"]
+    shot_engine = engine + SHOT_ENGINE_SUFFIX
     with writer():
         db.executescript(SCHEMA + (visual_catalog.SCHEMA if with_scenes else ""))
     rows = db.execute(
         """
         SELECT l.asset_id, l.source_id, l.relative_path FROM locations l
         LEFT JOIN embedding_assets v ON v.asset_id = l.asset_id AND v.engine = ?
-        WHERE l.last_state = 'present' AND v.asset_id IS NULL AND (? IS NULL OR l.source_id = ?)
+        LEFT JOIN embedding_assets newer ON newer.asset_id = l.asset_id AND newer.engine = ?
+        WHERE l.last_state = 'present' AND newer.asset_id IS NULL
+              AND (v.asset_id IS NULL OR (? AND v.duration > ?))
+              AND (? IS NULL OR l.source_id = ?)
         ORDER BY l.asset_id, l.source_id, l.relative_path
-        """, (config["engine"], source, source)
+        """, (engine, shot_engine, shot_sampling, LONG_VIDEO_SECONDS, source, source)
     ).fetchall()
     result = {"analyzed": 0, "failed": 0, "frames": 0, "missed": 0, "video_seconds": 0.0}
     if not rows:
@@ -266,6 +504,8 @@ def index(db, worker, resolve, directory=PROFILE, source=None, progress=None, *,
     order = {asset: i for i, asset in enumerate(dict.fromkeys(row["asset_id"] for row in rows), 1)}
     failed, done = set(), set()
     native = [worker, "--embedding-frames", "--stream-frames"]
+    if shot_sampling:
+        native.append("--shot-sampling")
     if with_scenes:
         native.append("--scene-labels")
     with subprocess.Popen(native, stdin=subprocess.PIPE,
@@ -293,12 +533,13 @@ def index(db, worker, resolve, directory=PROFILE, source=None, progress=None, *,
             except ValueError:
                 failed.add(asset)
                 continue
+            version = shot_engine if shot_sampling and clip["duration"] > LONG_VIDEO_SECONDS else engine
             with writer(), db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("INSERT INTO embedding_assets VALUES (?, ?, ?)",
-                           (model.engine, asset, clip["duration"]))
+                           (version, asset, clip["duration"]))
                 db.executemany("INSERT INTO embedding_frames VALUES (?, ?, ?, ?)",
-                               [(model.engine, asset, point, blob) for point, blob in vectors.items()])
+                               [(version, asset, point, blob) for point, blob in vectors.items()])
                 if with_scenes:
                     visual_catalog.store_frames(db, asset, clip)
             done.add(asset)
@@ -346,7 +587,7 @@ def find(db, query, source, page, days, directory=PROFILE, group_by_video=False,
     model = Model(directory, "text")
     # Blob reads dominate large libraries; map the catalog instead of copying pages.
     db.execute("PRAGMA mmap_size=4398046511104")
-    vector, threshold = query_embedding(model, query[:256])
+    ranking = QueryRanking(model, query[:256])
     vehicle = VehicleEvidence(db, model, query[:256])
     scene_evidence = {}
     if model.config.get("use_scene_evidence") and not vehicle.bare_query:
@@ -356,11 +597,12 @@ def find(db, query, source, page, days, directory=PROFILE, group_by_video=False,
     favorite_sql, favorite_args = favorite_filter(favorites_only)
     source_sql = "" if source is None else "AND source_id = ?"
     source_args = () if source is None else (source,)
-    filters = (model.engine, *source_args, cutoff, *favorite_args, model.engine)
+    shot_engine = model.engine + SHOT_ENGINE_SUFFIX
+    filters = (model.engine, shot_engine, *source_args, cutoff, *favorite_args, shot_engine, model.engine)
     cursor = db.execute(
         f"""
         WITH targets AS (
-            SELECT DISTINCT asset_id FROM embedding_frames WHERE engine = ?
+            SELECT DISTINCT asset_id FROM embedding_assets WHERE engine IN (?, ?)
         ), paths AS (
             SELECT *, row_number() OVER (
                 PARTITION BY asset_id ORDER BY modified_ns DESC, source_id, relative_path
@@ -374,21 +616,23 @@ def find(db, query, source, page, days, directory=PROFILE, group_by_video=False,
         FROM embedding_frames f JOIN paths l ON l.asset_id = f.asset_id AND l.position = 1
         JOIN embedding_assets v ON v.engine = f.engine AND v.asset_id = f.asset_id
         JOIN sources s ON s.id = l.source_id JOIN assets a ON a.id = l.asset_id
-        WHERE f.engine = ?
+        WHERE f.engine = coalesce(
+            (SELECT engine FROM embedding_assets newer WHERE newer.asset_id = f.asset_id AND newer.engine = ?), ?)
         """, filters
     )
     largest = []
-    groups = visual_catalog.GroupedHits(
-        similarity=lambda left, right: float(model.np.frombuffer(left, dtype="<f4") @
-                                              model.np.frombuffer(right, dtype="<f4"))
-    ) if group_by_video else None
+
+    def similarity(left, right):
+        return float(model.np.frombuffer(left, dtype="<f4") @ model.np.frombuffer(right, dtype="<f4"))
+
+    groups = visual_catalog.GroupedHits(similarity=similarity) if group_by_video else None
     next_id = 0
     while rows := cursor.fetchmany(2048):
         np = model.np
         matrix = np.frombuffer(b"".join(row["embedding"] for row in rows), dtype="<f4")
-        matrix = matrix.reshape(len(rows), len(vector))
+        matrix = matrix.reshape(len(rows), len(ranking.vector))
         vehicle_scores = vehicle.scores(matrix) if vehicle.targets else None
-        values = matrix @ vector
+        values = ranking.scores(matrix)
         if vehicle.bare_query:
             values = vehicle_scores[next(iter(vehicle.targets))]
         for index, (score, row) in enumerate(zip(values, rows)):
@@ -399,22 +643,22 @@ def find(db, query, source, page, days, directory=PROFILE, group_by_video=False,
                 continue
             if vehicle_scores is not None and not vehicle.match(row, vehicle_scores, index):
                 continue
-            if not vehicle.bare_query and score < threshold and evidence is None:
+            if not vehicle.bare_query and not ranking.admitted(score, evidence):
                 continue
             if vehicle.bare_query:
                 label = vehicle.labels.get((row["asset_id"], row["hit_time"]), {})
                 score += 0.11 * math.sqrt(label.get(next(iter(vehicle.targets)), 0))
             if evidence is not None:
-                score += 0.11 * math.sqrt(evidence)
+                score += ranking.scene_bonus(evidence)
             if groups is not None:
                 groups.add(row, score)
                 continue
             if len(largest) >= LIMIT * 4 and score <= largest[0][0]:
                 continue
             item = dict(row)
-            del item["embedding"]
+            features = item.pop("embedding")
             item.update(score=score, frame_id=next_id)
-            entry = (score, next_id, item)
+            entry = (score, next_id, item, features)
             if len(largest) < LIMIT * 4:
                 heapq.heappush(largest, entry)
             else:
@@ -424,11 +668,11 @@ def find(db, query, source, page, days, directory=PROFILE, group_by_video=False,
         result.update(groups.page(page), search_ms=round((time.perf_counter() - start) * 1000, 2))
         return result
     accepted, times = [], {}
-    for _, _, item in sorted(largest, reverse=True):
-        taken = times.setdefault(item["asset_id"], [])
-        if any(abs(item["hit_time"] - other) < visual_catalog.MIN_HIT_SPACING for other in taken):
+    for _, _, item, features in sorted(largest, reverse=True):
+        taken = times.setdefault(item["asset_id"], {})
+        if visual_catalog.repeats_visual_hit(item["hit_time"], features, taken, similarity):
             continue
-        taken.append(item["hit_time"])
+        taken[item["hit_time"]] = features
         accepted.append(item)
         if len(accepted) >= LIMIT:
             break

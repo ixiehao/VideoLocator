@@ -8,7 +8,7 @@ Find the moment you need in your local video library. Browse and tag frames manu
 
 ## Install
 
-Download the `VideoLocator-<version>-Mac-AppleSilicon.dmg` for **Apple Silicon and macOS 14 or later**. Open it and drag Video Locator to Applications. The release page includes a SHA-256 checksum. The app is ad-hoc signed and has not been notarized by Apple.
+Choose the **Apple Silicon** or **Intel** DMG from GitHub Releases. Both builds require macOS 14 or later. Open it and drag Video Locator to Applications. The release page includes a SHA-256 checksum. The app is ad-hoc signed and has not been notarized by Apple.
 
 Libraries, system-supported previews, and manual tags work right away. The **Language** menu offers English, 简体中文, 繁體中文, and 日本語. To check for a new release, choose **Help → Check for Updates…**.
 
@@ -20,7 +20,11 @@ Libraries, system-supported previews, and manual tags work right away. The **Lan
 
 The list and grid sort by name by default. You can also sort by modification date, size, or folder.
 
+Scroll over the video preview to seek with a mouse wheel or trackpad. Hold Option for finer steps in either preview size.
+
 ## Search inside videos with a model
+
+Optional visual search requires Apple Silicon.
 
 1. Install the standard macOS build of **Python 3.14** and run it natively on Apple Silicon. In Video Locator, open **Models & Runtimes** and choose **Recheck**.
 2. Turn on **Enable Visual Search**, then select a model. Use **macOS Vision** for common scene and object keywords, or install **SigLIP 2 Base** and the **inference runtime** for queries written as descriptions.
@@ -33,7 +37,7 @@ Matches depend on the model and sampled frames. Brief scenes may be missed, and 
 
 ### Automatic tag suggestions
 
-Video Locator has an experimental SigLIP 2 workflow that uses manually labeled examples from a library to suggest the same tags at timestamps in other videos. Automatic tag suggestions are paused and have no user-facing control in v0.3.95. The released model workflow finds matching frames for you to review and tag.
+Video Locator has an experimental SigLIP 2 workflow that uses manually labeled examples from a library to suggest the same tags at timestamps in other videos. Automatic tag suggestions are paused and have no user-facing control in this release. The released model workflow finds matching frames for you to review and tag.
 
 ## Models and dependencies
 

@@ -20,7 +20,25 @@ extension NativeCatalog {
         )
         """
 
-    func modelIndex(in db: CatalogDatabase) throws -> (table: String, engine: String) {
+    private struct ModelIndex {
+        let engine: String
+        let embeds: Bool
+        let refreshesLongVideos: Bool
+
+        var join: String {
+            guard embeds else { return "LEFT JOIN visual_assets v ON v.asset_id=l.asset_id AND v.engine=?" }
+            return """
+                LEFT JOIN embedding_assets v ON v.asset_id=l.asset_id AND v.engine=coalesce(
+                    (SELECT engine FROM embedding_assets newer WHERE newer.asset_id=l.asset_id AND newer.engine=?), ?)
+                """
+        }
+
+        var bindings: [SQLValue] {
+            embeds ? [.text(engine + "-shots-v2"), .text(engine)] : [.text(engine)]
+        }
+    }
+
+    private func modelIndex() -> ModelIndex {
         let directory = control + "/Components"
         if let data = try? Data(contentsOf: URL(fileURLWithPath: directory + "/active.json")),
            let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -30,9 +48,9 @@ extension NativeCatalog {
            let data = try? Data(contentsOf: URL(fileURLWithPath: directory + "/Models/" + id + "/profile.json")),
            let profile = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let engine = profile["engine"] as? String {
-            return ("embedding_assets", engine)
+            return ModelIndex(engine: engine, embeds: true, refreshesLongVideos: profile["kind"] as? String == "siglip2")
         }
-        return ("visual_assets", "apple-vision-scenes-v2")
+        return ModelIndex(engine: "apple-vision-scenes-v2", embeds: false, refreshesLongVideos: false)
     }
 
     func browse(_ args: CatalogArguments, progress: ((String) -> Void)? = nil,
@@ -106,21 +124,24 @@ extension NativeCatalog {
 
     func sourceSummary(_ library: NativeLibrary, db existing: CatalogDatabase? = nil) throws -> [String: Any] {
         let db = try existing ?? CatalogDatabase(library.path, readOnly: true)
-        let model = try modelIndex(in: db)
+        let model = modelIndex()
         return summary(try counts(in: db, library: library, model: model), for: library)
     }
 
-    private func counts(in db: CatalogDatabase, library: NativeLibrary, model: (table: String, engine: String)) throws -> SQLRow {
-        try db.rows(Self.visible + """
-            SELECT count(*) AS total,count(v.asset_id) AS indexed_count,count(DISTINCT v.asset_id) AS indexed_assets
-            FROM visible l LEFT JOIN \(model.table) v ON v.asset_id=l.asset_id AND v.engine=?
+    private func counts(in db: CatalogDatabase, library: NativeLibrary, model: ModelIndex) throws -> SQLRow {
+        let refresh = model.refreshesLongVideos ? "count(CASE WHEN v.engine=? AND v.duration>480 THEN 1 END)" : "0"
+        let refreshBinding: [SQLValue] = model.refreshesLongVideos ? [.text(model.engine)] : []
+        return try db.rows(Self.visible + """
+            SELECT count(*) AS total,count(v.asset_id) AS indexed_count,count(DISTINCT v.asset_id) AS indexed_assets,
+                   \(refresh) AS picture_upgrade_count
+            FROM visible l \(model.join)
             WHERE l.source_id=?
-            """, [.text(model.engine), library.key]).first ?? [:]
+            """, refreshBinding + model.bindings + [library.key]).first ?? [:]
     }
 
     private func summary(_ counts: SQLRow, for library: NativeLibrary) -> [String: Any] {
         ["id": library.entry.id, "root": library.root, "count": counts.integer("total"),
-         "indexed_count": counts.integer("indexed_count")]
+         "indexed_count": counts.integer("indexed_count"), "picture_upgrade_count": counts.integer("picture_upgrade_count")]
     }
 
     private func queryPage(_ args: CatalogArguments, _ library: NativeLibrary,
@@ -142,7 +163,7 @@ extension NativeCatalog {
         // localized equivalents, including paths on case-sensitive disks.
         let order = "\(primary) \(direction),\(secondary)l.relative_path COLLATE BINARY ASC"
         return try db.transaction(write: false) {
-            let model = try modelIndex(in: db)
+            let model = modelIndex()
             let needle = Self.normalize(args[0].trimmingCharacters(in: .whitespacesAndNewlines))
             let marks = args.command == "mark-search"
             let favorite = SQLValue.text(ManualMark.favoriteLabel)
@@ -165,10 +186,10 @@ extension NativeCatalog {
                     + (cutoff > 0 ? " AND l.modified_ns>=?" : "")
                     + (args.flags.contains("--indexed") ? " AND v.asset_id IS NOT NULL" : "")
             let from = """
-                FROM visible l LEFT JOIN \(model.table) v ON v.asset_id=l.asset_id AND v.engine=?
+                FROM visible l \(model.join)
                 WHERE l.source_id=? \(filter) \(favoriteFilter)
                 """
-            let filters: [SQLValue] = [.text(model.engine), library.key]
+            let filters: [SQLValue] = model.bindings + [library.key]
                 + (marks ? [favorite, .text(needle)]
                     : (needle.isEmpty ? [] : [.text(needle)]) + (cutoff > 0 ? [.integer(cutoff)] : []))
                 + favoriteBinding

@@ -3,6 +3,7 @@ import io
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 from urllib.error import URLError
@@ -17,6 +18,24 @@ class Response(io.BytesIO):
     def __init__(self, data, start, end, size):
         super().__init__(data)
         self.headers = {"Content-Range": f"bytes {start}-{end}/{size}"}
+
+
+class CurlProcess:
+    def __init__(self, raw, exit_code=0):
+        self.stdout = io.BytesIO(raw)
+        self.exit_code = exit_code
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.stdout.close()
+
+    def wait(self):
+        return self.exit_code
+
+    def poll(self):
+        return self.exit_code
 
 
 class ComponentDownloadTests(unittest.TestCase):
@@ -96,6 +115,59 @@ class ComponentDownloadTests(unittest.TestCase):
         self.assertTrue(downloader.allowed_url("https://us.aws.cdn.hf.co/path"))
         self.assertFalse(downloader.allowed_url("https://hf.co.example.invalid/path"))
         self.assertFalse(downloader.allowed_url("http://huggingface.co/path"))
+
+    def test_system_curl_follows_only_approved_redirects(self):
+        url = "https://huggingface.co/pinned"
+        cdn = "https://us.aws.cdn.hf.co/weights"
+        redirect = CurlProcess(f"HTTP/1.1 302 Found\r\nLocation: {cdn}\r\n\r\n".encode())
+        response = CurlProcess(b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-3/10\r\n\r\nabcd")
+        with patch.object(downloader.subprocess, "Popen", side_effect=[redirect, response]) as launch:
+            with downloader.open_system_range(url, {"Range": "bytes=0-3"}, 4) as result:
+                self.assertEqual(result.status, 206)
+                self.assertEqual(result.headers["Content-Range"], "bytes 0-3/10")
+                self.assertEqual(result.read(4), b"abcd")
+            commands = [call.args[0] for call in launch.call_args_list]
+            self.assertEqual([command[-1] for command in commands], [url, cdn])
+            self.assertEqual(commands[0][:2], ["/usr/bin/curl", "--disable"])
+
+        redirect = CurlProcess(b"HTTP/1.1 302 Found\r\nLocation: https://example.invalid/\r\n\r\n")
+        with patch.object(downloader.subprocess, "Popen", return_value=redirect) as launch:
+            with self.assertRaisesRegex(downloader.DownloadError, "来源范围"):
+                with downloader.open_system_range(url, {}, 4):
+                    self.fail("A rejected redirect must not expose a response")
+            launch.assert_called_once()
+
+    def test_system_curl_failure_does_not_publish_range(self):
+        response = CurlProcess(b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-3/10\r\n\r\nabcd",
+                               exit_code=18)
+        chunk = self.cache / "test.chunk"
+        with patch.object(downloader.sys, "platform", "darwin"), \
+                patch.object(downloader.subprocess, "Popen", return_value=response), \
+                patch.object(downloader, "ATTEMPTS", 1):
+            with self.assertRaisesRegex(downloader.DownloadError, "下载未完成"):
+                downloader.receive_piece(self.entry, chunk, 0, 3, threading.Event())
+        self.assertFalse(chunk.exists())
+        self.assertFalse(chunk.with_suffix(".part").exists())
+
+    def test_cancellation_unwinds_system_curl_before_waiting(self):
+        stop = threading.Event()
+        response = CurlProcess(b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-3/10\r\n\r\nabcd")
+
+        def cancel_after_launch(*_, **__):
+            stop.set()
+            return response
+
+        chunk = self.cache / "test.chunk"
+        with patch.object(downloader.sys, "platform", "darwin"), \
+                patch.object(downloader.subprocess, "Popen", side_effect=cancel_after_launch), \
+                patch.object(response, "poll", return_value=None), \
+                patch.object(response, "kill", create=True) as kill, \
+                patch.object(response, "wait") as wait:
+            downloader.receive_piece(self.entry, chunk, 0, 3, stop)
+        wait.assert_not_called()
+        kill.assert_called_once()
+        self.assertFalse(chunk.exists())
+        self.assertFalse(chunk.with_suffix(".part").exists())
 
 
 if __name__ == "__main__":

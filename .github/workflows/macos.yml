@@ -1,0 +1,122 @@
+name: macOS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: macOS · ${{ matrix.device }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: xcode-27
+            arch: arm64
+            device: AppleSilicon
+            developer: /Applications/Xcode.app/Contents/Developer
+          - runner: macos-15-intel
+            arch: x86_64
+            device: Intel
+            developer: /Applications/Xcode_26.3.app/Contents/Developer
+    env:
+      DEVELOPER_DIR: ${{ matrix.developer }}
+      VIDELOCATOR_RELEASE_REPOSITORY: ixiehao/VideoLocator
+      EXPECTED_ARCH: ${{ matrix.arch }}
+      DEVICE: ${{ matrix.device }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check native runner and SDK
+        run: |
+          test "$(uname -m)" = "$EXPECTED_ARCH"
+          sw_vers
+          xcodebuild -version
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+      - name: Prepare build and test tools
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5
+          python -m venv .build/dmg-tools
+          .build/dmg-tools/bin/python3 -m pip install -r Resources/Installer/requirements.txt
+      - name: Install Apple Silicon media test tools
+        if: matrix.arch == 'arm64'
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
+      - name: Install Intel media test tools
+        if: matrix.arch == 'x86_64'
+        run: |
+          # Pinned ffmpeg-static release assets for the synthetic media tests.
+          # These tools are excluded from the DMG.
+          cd "$(mktemp -d "$RUNNER_TEMP/vl-ffmpeg.XXXXXXXX")"
+          while read -r digest tool; do
+            file="$tool-darwin-x64.gz"
+            curl --fail --silent --show-error --location --connect-timeout 10 \
+              --retry 1 --retry-max-time 90 --max-time 90 \
+              "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/$file" -o "$file"
+            printf '%s  %s\n' "$digest" "$file" | shasum -a 256 -c -
+            gzip -cd "$file" > "$tool"
+            test "$(lipo -archs "$tool")" = "$EXPECTED_ARCH"
+            sudo -n install -m 0755 "$tool" "/usr/local/bin/$tool"
+          done <<'SUMS'
+          929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106 ffmpeg
+          d4da574d6e2e197bd259b47d69cf262df9e312af24ad960444f6d806d3d4c186 ffprobe
+          SUMS
+      - name: Test native library and playback
+        run: |
+          fixtures="$RUNNER_TEMP/videolocator-fixtures"
+          sh .github/scripts/macos-fixtures.sh "$fixtures"
+          export VL_SCRUB_TEST_VIDEO="$fixtures/sample.mp4"
+          export VL_COVER_TEST_VIDEO="$fixtures/sample.mp4"
+          export VL_COMPATIBLE_SCRUB_TEST_VIDEO="$fixtures/03-vp9.webm"
+          export VL_RELIABILITY_FIXTURES="$fixtures"
+          export VL_LONG_PREVIEW_FIXTURES="$fixtures/long"
+          swift test --disable-sandbox
+      - name: Test Python index tools
+        run: PYTHONPATH="$PWD/Index" python -B -m unittest discover -s Index/tests
+      - name: Build and verify DMG
+        run: |
+          sh build-app.sh
+          app="dist/Video Locator.app/Contents"
+          codesign --verify --deep --strict "dist/Video Locator.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Info.plist")" = 14.0
+          test "$(/usr/libexec/PlistBuddy -c 'Print :VideoLocatorReleaseRepository' "$app/Info.plist")" = "$VIDELOCATOR_RELEASE_REPOSITORY"
+          for executable in VideoLibrary VisualWorker; do
+            binary="$app/MacOS/$executable"
+            test "$(lipo -archs "$binary")" = "$EXPECTED_ARCH"
+            xcrun vtool -show-build "$binary" | grep -Eq 'minos[[:space:]]+14\.0$'
+          done
+          printf '%s\n' "\"$RUNNER_TEMP/videolocator-fixtures/sample.mp4\"" |
+            "$app/MacOS/VisualWorker" --embedding-frames |
+            python -c 'import json, sys; clip=json.load(sys.stdin); assert clip["duration"] >= 20 and clip["frames"], clip'
+          sh package-trial.sh
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
+          cd dist
+          shasum -a 256 -c "VideoLocator-$version-Mac-$DEVICE.dmg.sha256"
+      - name: Save verified release files
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: VideoLocator-Mac-${{ matrix.device }}
+          path: |
+            dist/*-Mac-${{ matrix.device }}.dmg
+            dist/*-Mac-${{ matrix.device }}.dmg.sha256
+          if-no-files-found: error
+          retention-days: 7
