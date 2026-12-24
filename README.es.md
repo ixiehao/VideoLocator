@@ -4,7 +4,9 @@
 
 [Sitio web](https://ixiehao.github.io/VideoLocator/) · [Descarga y notas de la versión](https://github.com/ixiehao/VideoLocator/releases/latest)
 
-Localiza el momento que buscas en tus vídeos locales. Etiqueta fotogramas y abre cada resultado en su marca de tiempo.
+**¿En qué vídeo estaba esa escena que recuerdas?** Video Locator te ayuda a organizar tu videoteca personal en el Mac. Añade tus propias etiquetas a los momentos importantes o activa la búsqueda visual para reconocer escenas en los vídeos indexados. Busca una etiqueta o describe la escena y haz clic en un resultado para ir a ese punto del vídeo original.
+
+Para ver de un vistazo los momentos destacados de toda una carpeta, [ShotMap](https://ixiehao.github.io/ShotMap/es/) reúne los fotogramas elegidos en un mosaico por vídeo, con códigos de tiempo opcionales.
 
 ## Instalación
 

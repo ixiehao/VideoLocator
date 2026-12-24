@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1019">
-  <title>Video Locator — Mac用の無料・オープンソース動画タグ付けツール</title>
-  <meta name="description" content="Mac上の動画にタグを付け、タグや場面の内容で検索。見つけた場面へすぐに移動できます。Appleシリコン搭載MacとIntel搭載Macで使える無料アプリです。">
+  <title>Video Locator — Mac用の個人動画ライブラリと場面検索</title>
+  <meta name="description" content="Mac上で個人用の動画ライブラリを整理。場面にタグを付け、インデックスを作成した動画を内容で検索し、元動画の該当時刻へ移動できます。">
   <link rel="canonical" href="https://ixiehao.github.io/VideoLocator/ja/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Video Locator — Mac用の無料・オープンソース動画タグ付けツール">
-  <meta property="og:description" content="Mac上の動画にタグを付け、タグや場面の内容で検索。見つけた場面へすぐに移動できます。Appleシリコン搭載MacとIntel搭載Macで使える無料アプリです。">
+  <meta property="og:title" content="Video Locator — Mac用の個人動画ライブラリと場面検索">
+  <meta property="og:description" content="Mac上で個人用の動画ライブラリを整理。場面にタグを付け、インデックスを作成した動画を内容で検索し、元動画の該当時刻へ移動できます。">
   <meta property="og:url" content="https://ixiehao.github.io/VideoLocator/ja/">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:locale:alternate" content="en_US">
@@ -51,9 +51,9 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-layout">
         <div class="hero-copy">
-          <p class="product-line">Mac用の無料・オープンソース動画タグ付けツール</p>
-          <h1 class="hero-title" id="hero-title">場面にタグを。<span>すぐに、あの場面へ。</span></h1>
-          <p class="hero-description">動画の大切な場面にタグを付け、必要な時刻へ移動できます。プレビュー上でスクロールしてシークし、Optionキーで微調整できます。</p>
+          <p class="product-line">Mac用の個人動画ライブラリ</p>
+          <h1 class="hero-title" id="hero-title">覚えているあの場面、<span>どの動画だった？</span></h1>
+          <p class="hero-description">個人の動画をMac上で整理。大切な場面にタグを付けたり、インデックスを作成した動画を内容で探したりできます。結果を開くと元動画の該当時刻へ移動します。</p>
           <div class="actions">
             <a class="button primary" href="https://github.com/ixiehao/VideoLocator/releases/latest"><img src="../assets/download.svg" alt="" width="19" height="19">Mac版をダウンロード</a>
             <a class="button secondary" href="https://github.com/ixiehao/VideoLocator">GitHubで見る</a>
@@ -100,8 +100,8 @@
 
     <section class="wrap content-section split" id="tagging" aria-labelledby="tagging-title">
       <div class="section-copy">
-        <h2 class="section-title" id="tagging-title">残したい場面を、あとから探せる。</h2>
-        <p>サムネイルで長い動画を見渡し、気になった場面にタグを付けます。あとからタグでライブラリを検索できます。</p>
+        <h2 class="section-title" id="tagging-title">見返したい場面にタグを付ける。</h2>
+        <p>サムネイルを見比べたり、プレビュー上でスクロールして目当ての場面を探せます。Optionキーで位置を微調整し、その時刻にタグを付けて保存します。</p>
         <ul class="steps">
             <li><strong>付ける</strong> 現在の再生位置にタグを保存します。</li>
             <li><strong>探す</strong> タグで検索し、動画リストを絞り込みます。</li>
@@ -116,8 +116,8 @@
 
     <section class="wrap content-section split reversed" id="visual-search" aria-labelledby="visual-title">
       <div class="section-copy">
-        <h2 class="section-title" id="visual-title">場面の内容を入力して検索。</h2>
-        <p>Appleシリコン搭載Macでは、SigLIP 2を追加すると英語または中国語で場面を検索できます。サムネイルを選ぶと、見つかった位置へ移動します。</p>
+        <h2 class="section-title" id="visual-title">タグのない場面は内容で探す。</h2>
+        <p>Appleシリコン搭載Macで場面検索を有効にし、インデックスを作成します。SigLIP 2では、英語や中国語で内容を説明して、似た場面の時刻へ移動できます。</p>
         <code class="demo-query" lang="en">snow-covered mountains</code>
         <details class="details">
           <summary>モデルと動作条件</summary>
@@ -137,8 +137,9 @@
 
     <section class="wrap download-panel" id="download" aria-labelledby="download-title">
       <div class="download-copy">
-        <h2 class="section-title" id="download-title">動画にタグを付けてみる。</h2>
-        <p>Video Locatorは無料で使えます。場面の解析と検索はMac上で行われ、タグを付けても元の動画ファイルはそのままです。</p>
+        <h2 class="section-title" id="download-title">動画フォルダをひとつ追加。</h2>
+        <p>最初の場面にタグを付けましょう。動画、タグ、インデックスはローカルに保存されます。</p>
+        <p class="related-tool">複数の動画の見どころを先に確認するなら、<a class="inline-link" href="https://ixiehao.github.io/ShotMap/ja/">ShotMap</a>で選んだコマをタイムコード付きの一覧画像にまとめられます。</p>
       </div>
       <div class="download-action">
         <a class="button primary" href="https://github.com/ixiehao/VideoLocator/releases/latest"><img src="../assets/download.svg" alt="" width="19" height="19">Mac版をダウンロード</a>
