@@ -11,7 +11,16 @@ ROUTES = {'en': '', 'zh-Hans': 'zh/', 'ja': 'ja/'}
 ALTERNATES = {language: BASE + route for language, route in ROUTES.items()}
 ALTERNATES['x-default'] = BASE
 RELEASES = 'https://github.com/ixiehao/VideoLocator/releases/latest'
-SHARE_IMAGES = {'en': 'share-en.png', 'zh-Hans': 'share-zh.png', 'ja': 'share-ja.png'}
+SHARE_IMAGES = {'en': 'share-find-videos-en.png', 'zh-Hans': 'share-find-videos-zh.png', 'ja': 'share-find-videos-ja.png'}
+
+README_LOCALES = {'en': '', 'zh': '.zh-CN', 'fr': '.fr', 'ru': '.ru', 'es': '.es', 'ja': '.ja', 'ko': '.ko'}
+
+
+def check_share_image(share_name):
+    with (ROOT / 'assets' / share_name).open('rb') as image:
+        header = image.read(24)
+    assert header[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR', share_name
+    assert unpack('>II', header[16:24]) == (1200, 630), share_name
 
 
 class Page(HTMLParser):
@@ -87,20 +96,20 @@ class Page(HTMLParser):
         share_url = BASE + 'assets/' + share_name
         expected = {
             'og:image': share_url,
+            'og:image:secure_url': share_url,
             'og:image:type': 'image/png',
             'og:image:width': '1200',
             'og:image:height': '630',
             'twitter:card': 'summary_large_image',
             'twitter:image': share_url,
+            'twitter:title': self.metadata['og:title'],
+            'twitter:description': self.metadata['og:description'],
         }
         for key, value in expected.items():
             assert self.metadata.get(key) == value, (self.path, key)
         assert self.metadata['og:image:alt'].strip()
         assert self.metadata['twitter:image:alt'] == self.metadata['og:image:alt']
-        with (ROOT / 'assets' / share_name).open('rb') as image:
-            header = image.read(24)
-        assert header[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR', share_name
-        assert unpack('>II', header[16:24]) == (1200, 630), share_name
+        check_share_image(share_name)
 
         for image in self.images:
             assert int(image.get('width', 0)) > 0 and int(image.get('height', 0)) > 0, image
@@ -117,6 +126,12 @@ class Page(HTMLParser):
 
 for language, route in ROUTES.items():
     Page(ROOT / route / 'index.html').check(language, route)
+for locale, suffix in README_LOCALES.items():
+    share_name = f'share-find-videos-{locale}.png'
+    check_share_image(share_name)
+    readme = ROOT.parent / f'README{suffix}.md'
+    parser = Page(readme)
+    assert any(image.get('src') == f'website/assets/{share_name}' and image.get('alt') for image in parser.images), readme
 assert not any(path.is_symlink() for path in ROOT.rglob('*'))
 locations = ElementTree.parse(ROOT / 'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
 assert {location.text for location in locations} == {BASE + route for route in ROUTES.values()}

@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+<img src="website/assets/share-find-videos-ko.png" width="820" alt="Video Locator — 태그나 장면으로 영상을 찾고 해당 시점으로 이동하세요." />
+
 [웹사이트](https://ixiehao.github.io/VideoLocator/) · [다운로드 및 릴리스 노트](https://github.com/ixiehao/VideoLocator/releases/latest)
 
 **기억나는 그 장면은 어느 영상에 있을까요?** Video Locator는 Mac에서 개인 영상 라이브러리를 정리하는 도구입니다. 중요한 장면에 직접 태그를 달거나 장면 검색을 켜서 인덱싱된 영상의 내용을 자동으로 인식할 수 있습니다. 태그나 장면 설명으로 검색한 뒤, 결과를 클릭해 원본 영상의 해당 시점으로 이동하세요.

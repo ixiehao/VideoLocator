@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+<img src="website/assets/share-find-videos-zh.png" width="820" alt="Video Locator — 按标签或画面快速找到视频，直接定位原片时间点。" />
+
 [官网](https://ixiehao.github.io/VideoLocator/zh/) · [发布与下载](https://github.com/ixiehao/VideoLocator/releases/latest)
 
 **记得那个画面，怎么找到原视频？** Video Locator 帮你管理 Mac 上的私人视频素材库。给重要片段手动加标签，也可以开启画面检索，让模型自动识别已索引的画面。搜标签或输入对场景的描述，点击结果就能跳到原视频的对应时间点。视频、标签和索引保存在本地。
