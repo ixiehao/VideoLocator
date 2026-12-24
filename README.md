@@ -8,6 +8,8 @@ Want to see the highlights from a whole folder at a glance? [ShotMap](https://ix
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+<img src="website/assets/share-find-videos-en.png" width="820" alt="Video Locator — Find videos by tag or scene, and jump to the matching moment." />
+
 <img src="website/assets/library-en.webp" width="760" alt="Video Locator library with a video selected, a frame preview, and manual tags">
 
 ## Install

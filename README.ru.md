@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+<img src="website/assets/share-find-videos-ru.png" width="820" alt="Video Locator — Найдите видео по тегу или сцене и перейдите к нужному моменту." />
+
 [Сайт](https://ixiehao.github.io/VideoLocator/) · [Загрузка и описание выпуска](https://github.com/ixiehao/VideoLocator/releases/latest)
 
 **В каком видео был тот кадр, который вы запомнили?** Video Locator помогает упорядочить личную видеотеку на Mac. Добавляйте свои теги к важным моментам или включите визуальный поиск, чтобы приложение распознавало сцены в проиндексированных видео. Найдите тег или опишите кадр, а затем откройте результат на нужной отметке времени.

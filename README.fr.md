@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+<img src="website/assets/share-find-videos-fr.png" width="820" alt="Video Locator — Retrouvez une vidéo par tag ou scène et accédez au moment recherché." />
+
 [Site officiel](https://ixiehao.github.io/VideoLocator/) · [Téléchargement et notes de version](https://github.com/ixiehao/VideoLocator/releases/latest)
 
 **Dans quelle vidéo se trouve la scène dont vous vous souvenez ?** Video Locator organise votre vidéothèque personnelle sur votre Mac. Ajoutez vos propres tags aux moments importants ou activez la recherche visuelle pour reconnaître des scènes dans les vidéos indexées. Recherchez un tag ou décrivez la scène, puis ouvrez le résultat au bon moment dans la vidéo d’origine.

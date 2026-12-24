@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+<img src="website/assets/share-find-videos-ja.png" width="820" alt="Video Locator — タグや場面から動画を検索し、該当時刻に移動。" />
+
 [公式サイト](https://ixiehao.github.io/VideoLocator/ja/) · [ダウンロードとリリースノート](https://github.com/ixiehao/VideoLocator/releases/latest)
 
 **覚えているあの場面は、どの動画にあった？** Video Locator は Mac 上の個人用動画ライブラリを整理するツールです。大切な場面に自分でタグを付けたり、インデックスを作成済みの動画で場面の自動認識を使ったりできます。タグや場面の説明から検索し、結果を選ぶと元動画の該当時刻へ移動します。

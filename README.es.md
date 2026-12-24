@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+<img src="website/assets/share-find-videos-es.png" width="820" alt="Video Locator — Encuentra vídeos por etiqueta o escena y salta al momento buscado." />
+
 [Sitio web](https://ixiehao.github.io/VideoLocator/) · [Descarga y notas de la versión](https://github.com/ixiehao/VideoLocator/releases/latest)
 
 **¿En qué vídeo estaba esa escena que recuerdas?** Video Locator te ayuda a organizar tu videoteca personal en el Mac. Añade tus propias etiquetas a los momentos importantes o activa la búsqueda visual para reconocer escenas en los vídeos indexados. Busca una etiqueta o describe la escena y haz clic en un resultado para ir a ese punto del vídeo original.

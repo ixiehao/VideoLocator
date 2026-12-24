@@ -18,7 +18,7 @@
 
 - 应用截图来自用合成视频搭建的隔离测试库，原图保留在[素材归档](distribution/screenshots)。官网与英文 README 共用无损 WebP，官网为窄屏提供较小变体。简体中文与日文官网使用本地化图注标明英文软件界面。
 - 首屏的高山湖泊素材由内置 ImageGen 生成，以同一画面的不同取景演示时间点切换。网页使用 [桌面 WebP](../website/assets/alpine-frame.webp) 与 [窄屏 WebP](../website/assets/alpine-frame-small.webp)，由浏览器按显示宽度和像素密度选择。
-- 三语页面各自声明一张 1200 × 630 的 sRGB PNG 作为 Open Graph 与 X 分享卡。分享卡通过元数据引用，浏览页面时无需下载。
+- 三语页面各自声明 `assets/share-find-videos-<语言>.png`（1200 × 630 的 sRGB PNG）作为 Open Graph 与 X 分享卡。卡片突出按标签或画面搜索及跳转原片时刻；七语 README 复用同系列对应语种卡片。分享卡仅由网页元数据引用，普通浏览时无需下载。旧分享图地址保留供已有外部引用使用。
 - 产品图标沿用现有品牌原稿。功能图标采用 Tabler Icons Outline v3.57.0，其 MIT 声明随站点当前版本保存。 [许可文件](../website/assets/TABLER-LICENSE.txt)
 
 ### 首屏图像提示词
