@@ -22,14 +22,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26
+          - runner: xcode-27
             arch: arm64
             device: AppleSilicon
+            developer: /Applications/Xcode.app/Contents/Developer
           - runner: macos-15-intel
             arch: x86_64
             device: Intel
+            developer: /Applications/Xcode_26.3.app/Contents/Developer
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: ${{ matrix.developer }}
       VIDELOCATOR_RELEASE_REPOSITORY: ixiehao/VideoLocator
       EXPECTED_ARCH: ${{ matrix.arch }}
       DEVICE: ${{ matrix.device }}
@@ -61,20 +63,21 @@ jobs:
       - name: Install Intel media test tools
         if: matrix.arch == 'x86_64'
         run: |
-          # FFmpeg's download page lists these macOS Intel static builds.
-          # The two tools are used only by CI and are excluded from the DMG.
+          # Pinned ffmpeg-static release assets for the synthetic media tests.
+          # These tools are excluded from the DMG.
           cd "$(mktemp -d "$RUNNER_TEMP/vl-ffmpeg.XXXXXXXX")"
           while read -r digest tool; do
-            file="$tool-9.1.zip"
-            curl --fail --silent --show-error --location --retry 2 --max-time 180 \
-              "https://evermeet.cx/ffmpeg/$file" -o "$file"
+            file="$tool-darwin-x64.gz"
+            curl --fail --silent --show-error --location --connect-timeout 10 \
+              --retry 1 --retry-max-time 90 --max-time 90 \
+              "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/$file" -o "$file"
             printf '%s  %s\n' "$digest" "$file" | shasum -a 256 -c -
-            unzip -p "$file" "$tool" > "$tool"
+            gzip -cd "$file" > "$tool"
             test "$(lipo -archs "$tool")" = "$EXPECTED_ARCH"
-            sudo install -m 0755 "$tool" "/usr/local/bin/$tool"
+            sudo -n install -m 0755 "$tool" "/usr/local/bin/$tool"
           done <<'SUMS'
-          9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a ffmpeg
-          fe81b028c213d6387a5c6b315692b3ceddcd31eb6dae55bbcae257a862573918 ffprobe
+          929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106 ffmpeg
+          d4da574d6e2e197bd259b47d69cf262df9e312af24ad960444f6d806d3d4c186 ffprobe
           SUMS
       - name: Test native library and playback
         run: |
