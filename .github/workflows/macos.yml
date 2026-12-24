@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-26
             arch: arm64
             device: AppleSilicon
           - runner: macos-15-intel
@@ -52,9 +52,30 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.3.5
           python -m venv .build/dmg-tools
           .build/dmg-tools/bin/python3 -m pip install -r Resources/Installer/requirements.txt
+      - name: Install Apple Silicon media test tools
+        if: matrix.arch == 'arm64'
+        run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            brew install ffmpeg
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
+      - name: Install Intel media test tools
+        if: matrix.arch == 'x86_64'
+        run: |
+          # FFmpeg's download page lists these macOS Intel static builds.
+          # The two tools are used only by CI and are excluded from the DMG.
+          cd "$(mktemp -d "$RUNNER_TEMP/vl-ffmpeg.XXXXXXXX")"
+          while read -r digest tool; do
+            file="$tool-9.1.zip"
+            curl --fail --silent --show-error --location --retry 2 --max-time 180 \
+              "https://evermeet.cx/ffmpeg/$file" -o "$file"
+            printf '%s  %s\n' "$digest" "$file" | shasum -a 256 -c -
+            unzip -p "$file" "$tool" > "$tool"
+            test "$(lipo -archs "$tool")" = "$EXPECTED_ARCH"
+            sudo install -m 0755 "$tool" "/usr/local/bin/$tool"
+          done <<'SUMS'
+          9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a ffmpeg
+          fe81b028c213d6387a5c6b315692b3ceddcd31eb6dae55bbcae257a862573918 ffprobe
+          SUMS
       - name: Test native library and playback
         run: |
           fixtures="$RUNNER_TEMP/videolocator-fixtures"
