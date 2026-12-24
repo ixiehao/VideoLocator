@@ -4,7 +4,9 @@
 
 [Site officiel](https://ixiehao.github.io/VideoLocator/) · [Téléchargement et notes de version](https://github.com/ixiehao/VideoLocator/releases/latest)
 
-Retrouvez un passage dans vos vidéos locales. Ajoutez des tags à des images et ouvrez un résultat directement au bon moment.
+**Dans quelle vidéo se trouve la scène dont vous vous souvenez ?** Video Locator organise votre vidéothèque personnelle sur votre Mac. Ajoutez vos propres tags aux moments importants ou activez la recherche visuelle pour reconnaître des scènes dans les vidéos indexées. Recherchez un tag ou décrivez la scène, puis ouvrez le résultat au bon moment dans la vidéo d’origine.
+
+Pour repérer en un coup d’œil les moments forts d’un dossier, [ShotMap](https://ixiehao.github.io/ShotMap/fr/) rassemble les images choisies sur une planche par vidéo, avec des codes temporels en option.
 
 ## Installation
 

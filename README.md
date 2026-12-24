@@ -1,6 +1,8 @@
 # Video Locator
 
-Find the moment you need in your local video library. Browse and tag frames manually, or search indexed footage by describing what you want to see. Click a result to jump to its timestamp.
+**Which video has the moment you remember?** Video Locator helps you organize your personal video library on your Mac. Add your own tags to key moments, or enable visual search so the app can recognize scenes in indexed footage. Search for a tag or describe what you remember, then click a result to jump to its timestamp in the original video.
+
+Want to see the highlights from a whole folder at a glance? [ShotMap](https://ixiehao.github.io/ShotMap/) turns the frames you choose into one contact sheet per video, with optional timecodes.
 
 [Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues)
 
