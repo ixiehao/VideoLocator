@@ -63,6 +63,7 @@ jobs:
           export VL_COVER_TEST_VIDEO="$fixtures/sample.mp4"
           export VL_COMPATIBLE_SCRUB_TEST_VIDEO="$fixtures/03-vp9.webm"
           export VL_RELIABILITY_FIXTURES="$fixtures"
+          export VL_LONG_PREVIEW_FIXTURES="$fixtures/long"
           swift test --disable-sandbox
       - name: Test Python index tools
         run: PYTHONPATH="$PWD/Index" python -B -m unittest discover -s Index/tests
