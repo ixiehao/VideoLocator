@@ -1,6 +1,9 @@
 import AVKit
 import MediaPlayback
 import SwiftUI
+#if canImport(NextFramePlayerKit)
+import NextFramePlayerKit
+#endif
 
 struct FavoriteMenuButton: View {
     @ObservedObject var store: LibraryStore
@@ -280,7 +283,7 @@ struct LibraryPreviewPane: View {
                     markHeaderActions.frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
-            if store.seekingPreview {
+            if store.seekingPreview || store.sharedPreviewInProgress {
                 Text(VL("正在定位画面…")).font(.caption).foregroundStyle(.secondary)
             }
             if store.checkingPreviewIndex {
@@ -893,8 +896,21 @@ private struct LibraryClipPlayer: NSViewRepresentable {
 @MainActor
 private func clipControls(_ store: LibraryStore) -> some View {
     VStack(spacing: 0) {
+#if canImport(NextFramePlayerKit)
+        if let session = store.sharedPlayback, session.isReady {
+            ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
+                                 seeking: store.seekingPreview || store.isWheelScrubbing || (store.sharedTransportBusy && !store.isScrubbing),
+                                 perform: store.handleTimeline, toggleNativePlayback: store.toggleSharedPlayback,
+                                 stepNativePlayback: store.stepSharedPlayback)
+            SharedClipFilmstrip(store: store, session: session)
+        } else {
+            ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
+                                 seeking: store.seekingPreview || store.isWheelScrubbing, perform: store.handleTimeline)
+        }
+#else
         ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
                              seeking: store.seekingPreview || store.isWheelScrubbing, perform: store.handleTimeline)
+#endif
         if store.previewSeekFailed {
             Text(VL("无法定位到所选画面，请重试。"))
                 .font(.caption)
@@ -906,6 +922,55 @@ private func clipControls(_ store: LibraryStore) -> some View {
         }
     }
 }
+
+#if canImport(NextFramePlayerKit)
+private struct SharedClipFilmstrip: View {
+    @ObservedObject var store: LibraryStore
+    @ObservedObject var session: PlaybackSession
+
+    var body: some View {
+        let markers = store.sharedFilmstripMarkers
+        let labels = Array(Set(markers.map(\.label))).sorted()
+        VStack(spacing: 5) {
+            HStack(spacing: 5) {
+                Text(VL("胶片预览")).font(.caption.weight(.semibold))
+                Spacer(minLength: 2)
+                Picker(VL("预览范围"), selection: $store.sharedFilmstripRange) {
+                    Text(VL("全片")).tag(FilmstripRange.whole)
+                    Text(VL("10 秒")).tag(FilmstripRange.tenSeconds)
+                    Text(VL("30 秒")).tag(FilmstripRange.thirtySeconds)
+                }
+                .labelsHidden().controlSize(.small).fixedSize()
+                .accessibilityIdentifier("shared-filmstrip-range")
+                if !labels.isEmpty {
+                    Menu {
+                        Button(VL("显示全部标签")) { store.hiddenFilmstripLabels.removeAll() }
+                        Divider()
+                        ForEach(labels, id: \.self) { label in
+                            Toggle(label, isOn: Binding(get: { !store.hiddenFilmstripLabels.contains(label) }, set: { visible in
+                                if visible { store.hiddenFilmstripLabels.remove(label) }
+                                else { store.hiddenFilmstripLabels.insert(label) }
+                            }))
+                        }
+                    } label: { Tabler(name: "tag", size: 13) }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .help(VL("显示标签")).accessibilityLabel(VL("显示标签"))
+                    .accessibilityIdentifier("shared-filmstrip-labels")
+                }
+            }
+            EmbeddedFilmstrip(session: session,
+                              markers: markers.filter { !store.hiddenFilmstripLabels.contains($0.label) },
+                              range: store.sharedFilmstripRange, timelineLabel: VL("胶片预览"),
+                              timelineHelp: VL("单击缩略图跳到实际画面，拖动或滚动可浏览"),
+                              nearbyLabel: VL("附近标记"), isEnabled: !store.isSwitchingLibrary && store.canBrowseFrames,
+                              onActivate: store.activateSharedFilmstrip,
+                              onSelectMarker: { store.seekPreview($0, allowApproximate: false) })
+        }
+        .padding(.horizontal, 7).padding(.vertical, 5)
+        .background(LibraryPalette.canvas)
+    }
+}
+#endif
 
 @MainActor
 @ViewBuilder

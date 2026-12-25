@@ -4,6 +4,10 @@ import Foundation
 import os
 import CoreMedia
 import MediaPlayback
+#if canImport(NextFramePlayerKit)
+import Combine
+import NextFramePlayerKit
+#endif
 
 enum SearchMode: String, CaseIterable {
     case visual = "画面"
@@ -125,6 +129,14 @@ final class LibraryStore: ObservableObject {
     @Published private var selectedHitTime: Double?
     @Published var previewVisible = true { didSet { loadPreview() } }
     @Published private(set) var player: AVPlayer?
+#if canImport(NextFramePlayerKit)
+    @Published private(set) var sharedPlayback: PlaybackSession?
+    @Published var sharedFilmstripRange: FilmstripRange = .whole
+    @Published var hiddenFilmstripLabels: Set<String> = []
+    @Published private(set) var sharedTransportBusy = false
+    private var sharedPlaybackObservers: Set<AnyCancellable> = []
+    private var sharedPreviewLease: DiskReadPriority.PreviewLease?
+#endif
     @Published private(set) var stillPreview: NSImage?
     @Published private(set) var previewError: String?
     @Published private(set) var previewIndexWriteWarning: String?
@@ -291,13 +303,31 @@ final class LibraryStore: ObservableObject {
     var quickBrowseFile: Video? { previewFile }
     var canBrowseFrames: Bool { !loadingPreview && (player != nil || stillPreview != nil) }
     var canSetCover: Bool {
-        !isSwitchingLibrary && canBrowseFrames && !seekingPreview && !isScrubbing && !checkingPreviewIndex &&
+        !isSwitchingLibrary && canBrowseFrames && !seekingPreview && !isScrubbing && !sharedPreviewUnconfirmed && !checkingPreviewIndex &&
             previewIndexWriteWarning == nil && !isMovingCurrentVideo && video?.isPending == false
+    }
+    var sharedPreviewUnconfirmed: Bool {
+#if canImport(NextFramePlayerKit)
+        if let session = sharedPlayback {
+            return session.isSeeking || session.activeScrub != nil || session.notice != nil
+        }
+#endif
+        return false
+    }
+    var sharedPreviewInProgress: Bool {
+#if canImport(NextFramePlayerKit)
+        return sharedTransportBusy
+#else
+        return false
+#endif
     }
     var isScrubbing: Bool { beforeScrub != nil }
     var isWheelScrubbing: Bool { wheelScrubTarget != nil }
     var canUsePreviewWheel: Bool {
         guard !isSwitchingLibrary, canBrowseFrames, let duration, duration.isFinite, duration > 0 else { return false }
+#if canImport(NextFramePlayerKit)
+        if let surface = sharedPlayback?.activeScrub, surface != .timelineDrag { return false }
+#endif
         return !isScrubbing || isWheelScrubbing
     }
     var isTestLibrary: Bool { catalog.testDatabase != nil || catalog.testControl != nil }
@@ -930,6 +960,14 @@ final class LibraryStore: ObservableObject {
         compatibleFrames.removeAll()
         recentCompatibleFrames.removeAllObjects()
         cancelPreviewSeek()
+#if canImport(NextFramePlayerKit)
+        sharedPlaybackObservers.removeAll()
+        sharedPlayback?.close()
+        sharedPlayback = nil
+        releaseSharedPreviewPriority()
+        sharedTransportBusy = false
+        hiddenFilmstripLabels = []
+#endif
         player?.pause()
         player?.replaceCurrentItem(with: nil)
         player = nil
@@ -1077,6 +1115,9 @@ final class LibraryStore: ObservableObject {
             }
             return
         }
+#if canImport(NextFramePlayerKit)
+        if try await openSharedPreview(file, at: time, indexedLength: indexedLength) { return }
+#endif
         let item = AVPlayerItem(url: url)
         let preview = AVPlayer(playerItem: item)
         player = preview
@@ -1139,6 +1180,113 @@ final class LibraryStore: ObservableObject {
         try Task.checkCancellation()
     }
 
+#if canImport(NextFramePlayerKit)
+    private func openSharedPreview(_ file: Video, at time: Double?, indexedLength: Double?) async throws -> Bool {
+        let session = PlaybackSession(openTimeout: nil, automaticallyLoadsExternalSubtitles: false)
+        sharedPlayback = session
+        session.open(file.url)
+        while session.state == .loading {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try Task.checkCancellation()
+        guard sharedPlayback === session else { throw CancellationError() }
+        guard session.isReady else {
+            session.close()
+            sharedPlayback = nil
+            // Preserve the original AVPlayer and compatible-still paths for formats
+            // that the shared session cannot open.
+            return false
+        }
+        player = session.player
+        session.setExternalTransportActive(true)
+        observeSharedPreview(session)
+        duration = indexedLength ?? session.duration
+        if let time {
+            let reached = await seek(session.player, to: time)
+            try Task.checkCancellation()
+            guard sharedPlayback === session else { throw CancellationError() }
+            if !reached { selectedHitTime = nil; previewSeekFailed = true }
+            else { selectedHitTime = session.confirmedTime }
+        }
+        loadingPreview = false
+        return true
+    }
+
+    private func observeSharedPreview(_ session: PlaybackSession) {
+        session.$isSeeking.combineLatest(session.$activeScrub, session.$notice).sink { [weak self, weak session] _, _, _ in
+            Task { @MainActor in
+                guard let self, let session, self.sharedPlayback === session else { return }
+                let busy = session.isSeeking || session.activeScrub != nil
+                if self.sharedTransportBusy != busy { self.sharedTransportBusy = busy }
+                if busy { self.prioritizeSharedPreview() }
+                else { self.releaseSharedPreviewPriority() }
+                if !self.sharedTransportBusy, !self.seekingPreview {
+                    let failed = session.notice != nil
+                    if self.previewSeekFailed != failed { self.previewSeekFailed = failed }
+                }
+            }
+        }.store(in: &sharedPlaybackObservers)
+        session.$lastCommit.compactMap { $0 }.sink { [weak self, weak session] commit in
+            Task { @MainActor in
+                guard let self, let session, self.sharedPlayback === session, session.mediaID == commit.mediaID,
+                      session.lastCommit == commit, !session.isSeeking, session.activeScrub == nil else { return }
+                self.selectedHitTime = commit.confirmedTime
+                self.noteMarkingActivity()
+            }
+        }.store(in: &sharedPlaybackObservers)
+    }
+
+    func activateSharedFilmstrip() {
+        if seekRequestID != nil || beforeScrub != nil { cancelPreviewSeek() }
+        prioritizeSharedPreview()
+        noteMarkingActivity()
+    }
+
+    private func prioritizeSharedPreview() {
+        releaseSharedPreviewPriority()
+        sharedPreviewLease = catalog.native.diskReads.beginPreview(on: previewFile?.mountedVolumeDevice)
+    }
+
+    private func releaseSharedPreviewPriority() {
+        catalog.native.diskReads.endPreview(sharedPreviewLease)
+        sharedPreviewLease = nil
+    }
+
+    func toggleSharedPlayback() {
+        guard let session = sharedPlayback, session.isReady, !session.isSeeking, session.activeScrub == nil else { return }
+        if session.hasPlaybackIntent { session.pauseAndCancelPendingTransport() }
+        else if session.player.currentTime().seconds >= session.duration - 0.025 { session.seek(to: 0, resumePlayback: true) }
+        else { session.togglePlayback() }
+        noteMarkingActivity()
+    }
+
+    func stepSharedPlayback(_ direction: Int) {
+        guard let session = sharedPlayback, session.canStep else { return }
+        noteMarkingActivity()
+        guard let item = session.player.currentItem else { return }
+        if direction > 0 ? item.canStepForward : item.canStepBackward {
+            session.step(by: direction)
+        } else {
+            seekPreview(max(0, min(session.duration, session.confirmedTime + Double(direction) * session.frameDurationSeconds)),
+                        allowApproximate: false)
+        }
+    }
+
+    var sharedFilmstripMarkers: [PlaybackMarker] {
+        guard !checkingPreviewIndex, previewError == nil, let video else { return [] }
+        let hits = video.hitTimes.flatMap { $0.isEmpty ? nil : $0 } ?? video.hitTime.map { [$0] } ?? []
+        let hitMarkers = hits.enumerated().map { index, time in
+            PlaybackMarker(id: "hit-\(index)", time: time,
+                           label: video.reviewTimes?.contains(time) == true ? VL("待复核") : VL("命中"))
+        }
+        let tagMarkers = marks.map { mark in
+            PlaybackMarker(id: "mark-\(mark.id)", time: mark.time,
+                           label: mark.isCover ? VLStatus(mark.label) : mark.label)
+        }
+        return (hitMarkers + tagMarkers).filter { $0.time.isFinite && $0.time >= 0 }
+    }
+#endif
+
     private func prefetchCompatibleFrames(for file: Video, duration: Double) {
         compatiblePrefetch = Task { [weak self] in
             let device = file.mountedVolumeDevice
@@ -1171,6 +1319,17 @@ final class LibraryStore: ObservableObject {
         }
         let end = [item.duration.seconds, duration ?? .nan].first { $0.isFinite && $0 > 0 }
         let time = boundedPreviewTime(seconds, duration: end)
+#if canImport(NextFramePlayerKit)
+        if let session = sharedPlayback, session.player === player {
+            for _ in 0..<2 {
+                guard canSeek() else { return false }
+                if await session.seekAndWait(to: time) != nil { return canSeek() }
+            }
+            guard canSeek() else { return false }
+            let reached = await session.seekAndWait(to: time, tolerance: allowApproximate ? 1 : 1.0 / 30)
+            return reached != nil && canSeek()
+        }
+#endif
         // AVPlayer can interrupt a seek while settling a preceding drag or seek.
         // Retry the exact position only while this request and item are current.
         for _ in 0..<2 {
@@ -1401,6 +1560,13 @@ final class LibraryStore: ObservableObject {
             seekingPreview = false
         }
         let at = boundedPreviewTime(time, duration: duration)
+#if canImport(NextFramePlayerKit)
+        if let session = sharedPlayback {
+            prioritizeSharedPreview()
+            session.scrub(to: at, surface: .timelineDrag)
+            return
+        }
+#endif
         if let player {
             scrubRequests.offer(at, interval: .milliseconds(33)) { [weak self, weak player] position in
                 guard let self, let player, self.player === player, self.isScrubbing, !Task.isCancelled else { return }
@@ -1467,6 +1633,10 @@ final class LibraryStore: ObservableObject {
         seekRequestID = nil
         resumeAfterSeek = false
         seekingPreview = false
+#if canImport(NextFramePlayerKit)
+        sharedPlayback?.pauseAndCancelPendingTransport()
+        releaseSharedPreviewPriority()
+#endif
     }
 
     func seekPreview(_ time: Double, resumePlayback: Bool = false, allowApproximate: Bool = true) {
@@ -1612,7 +1782,7 @@ final class LibraryStore: ObservableObject {
         while let first = markQueue.first {
             if first.waitsForPreview {
                 let deadline = ContinuousClock.now + .seconds(4)
-                while markQueue.first?.waitsForPreview == true, loadingPreview || seekingPreview || isScrubbing,
+                while markQueue.first?.waitsForPreview == true, loadingPreview || seekingPreview || isScrubbing || sharedPreviewInProgress,
                       ContinuousClock.now < deadline {
                     try? await Task.sleep(for: .milliseconds(25))
                 }

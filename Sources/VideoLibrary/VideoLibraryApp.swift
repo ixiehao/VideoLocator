@@ -180,7 +180,7 @@ private struct LibraryView: View {
             openTags: { workspacePage = .tags }
         ))
         .environment(\.defersThumbnailReads,
-                      store.isSwitchingLibrary || store.loadingPreview || store.seekingPreview || store.isScrubbing)
+                      store.isSwitchingLibrary || store.loadingPreview || store.seekingPreview || store.isScrubbing || store.sharedPreviewInProgress)
         .onChange(of: markingPreviewActive, initial: true) { _, active in
             store.setMarkingPreviewActive(active)
         }

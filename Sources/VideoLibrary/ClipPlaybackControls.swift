@@ -17,6 +17,8 @@ struct ClipPlaybackControls: View {
     let selectedTime: Double?
     let seeking: Bool
     let perform: (ClipTimelineAction) -> Void
+    var toggleNativePlayback: (() -> Void)? = nil
+    var stepNativePlayback: ((Int) -> Void)? = nil
 
     @StateObject private var clock = ClipPlaybackClock()
     @State private var drag: ClipTimelineDrag?
@@ -174,6 +176,7 @@ struct ClipPlaybackControls: View {
 
     private func togglePlayback(_ player: AVPlayer) {
         guard drag == nil, !seeking else { return }
+        if let toggleNativePlayback { toggleNativePlayback(); return }
         if player.rate != 0 { player.pause() }
         else if length > 0, position >= length - 0.025 { perform(.seek(0, resumePlayback: true)) }
         else { player.play() }
@@ -181,6 +184,7 @@ struct ClipPlaybackControls: View {
 
     private func step(_ direction: Int) {
         guard length > 0, !seeking, drag == nil else { return }
+        if let stepNativePlayback { stepNativePlayback(direction); return }
         player?.pause()
         if let item = player?.currentItem, direction > 0 ? item.canStepForward : item.canStepBackward {
             item.step(byCount: direction)

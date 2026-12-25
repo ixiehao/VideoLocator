@@ -27,6 +27,10 @@ cp "$build/release/VisualWorker" "$app/Contents/MacOS/VisualWorker"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp LICENSE "$app/Contents/Resources/VideoLocator-LICENSE.txt"
 cp Vendor/MediaPlayback/LICENSE "$app/Contents/Resources/MediaPlayback-LICENSE.txt"
+if [ -n "${VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH:-}" ]; then
+    ditto "$build/release/NextFramePlayer_NextFramePlayerKit.bundle" "$app/Contents/Resources/NextFramePlayer_NextFramePlayerKit.bundle"
+    cp "$VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH/Vendor/MediaPlayback/LICENSE" "$app/Contents/Resources/NextFramePlayer-MediaPlayback-LICENSE.txt"
+fi
 cp Index/video_index.py Index/index_storage.py Index/visual_catalog.py \
     Index/embedding_search.py Index/auto_tags.py Index/auto_tag_calibration.py Index/component_manager.py \
     Index/component_download.py Index/portable_index.py Index/action_catalog.py Index/manual_marks.py Index/library_marks.py \

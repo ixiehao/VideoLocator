@@ -16,6 +16,17 @@ The build creates and ad-hoc signs `dist/Video Locator.app`. Open that app to us
 
 The buildable source is on the default branch. The `v0.3.95` tag predates source publication and contains the release README. The original installer is the DMG attached to that release.
 
+### Optional local NextFramePlayerKit preview
+
+The normal checkout retains the original player and requires no external package. For a local integration preview, set `VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH` to the absolute path of an authorized Kit checkout and use a separate SwiftPM build directory for testing:
+
+```sh
+VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH=/absolute/path/NextFramePlayer swift test --disable-sandbox --scratch-path .build/nextframe-tests
+VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH=/absolute/path/NextFramePlayer sh build-app.sh
+```
+
+The existing library, search, index verification, draft and mark submission own their original data. Native video previews use a single Kit session shared by the compact and expanded views; the existing timeline, 12/24/48 quick browse and marked thumbnails remain available. The embedded filmstrip adds full/local time ranges, true-frame thumbnail seeks, hover previews and filtering of visible marks. A failed native session uses the original native and compatible-still opening paths. Marking checks the current source, confirmed transport and original database preconditions. No new database schema or bridge connection is needed. Record both project commits for each local preview; updating the dependency with a compatible API normally requires rebuilding and testing the existing adapter.
+
 ## Package a DMG
 
 Python 3.14 is used here as a build tool. Install the pinned packaging tools, then build and verify the disk image.

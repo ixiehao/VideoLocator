@@ -3,8 +3,54 @@ import AVFoundation
 import Combine
 import XCTest
 @testable import VideoLibrary
+#if canImport(NextFramePlayerKit)
+import NextFramePlayerKit
+#endif
 
 final class ClipScrubTests: XCTestCase {
+#if canImport(NextFramePlayerKit)
+    @MainActor
+    func testSharedFilmstripCommitFeedsOriginalTagTransaction() async throws {
+        guard let fixture = ProcessInfo.processInfo.environment["VL_SCRUB_TEST_VIDEO"] else {
+            throw XCTSkip("Supply a local test video with VL_SCRUB_TEST_VIDEO.")
+        }
+        let root = URL(fileURLWithPath: "/private/tmp/vl-shared-filmstrip-" + UUID().uuidString, isDirectory: true)
+        let folder = root.appendingPathComponent("media", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = folder.appendingPathComponent("clip.mp4")
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: fixture), to: source)
+        let bytes = try Data(contentsOf: source)
+        let catalog = Catalog(arguments: ["--test-control", root.appendingPathComponent("control").path])
+        _ = try catalog.native.execute(["scan", folder.path], input: nil, progress: nil, cancelled: {})
+        let store = LibraryStore(catalog: catalog)
+        defer { store.previewVisible = false }
+        store.start()
+        try await waitFor { store.isReady && !store.busy && store.results.videos.first?.isPending == false }
+        store.selectVideo(try XCTUnwrap(store.results.videos.first))
+        try await waitFor { store.canSetCover }
+        let session = try XCTUnwrap(store.sharedPlayback)
+        XCTAssertTrue(store.player === session.player)
+
+        session.scrub(to: 4.5, surface: .filmstripDrag)
+        XCTAssertFalse(store.canSetCover)
+        store.addMark("must-not-stage") {}
+        XCTAssertEqual(store.currentDraftCount, 0)
+        session.finishScrub(.filmstripDrag)
+        try await waitFor { store.canSetCover && abs((store.previewTime ?? 0) - 4.5) < 0.001 }
+        store.addMark("QA filmstrip") {}
+        XCTAssertEqual(store.currentDraftCount, 1)
+        XCTAssertEqual(store.sharedFilmstripMarkers.first { $0.label == "QA filmstrip" }?.time, 4.5)
+        store.submitCurrentMarks()
+        try await waitFor { store.currentDraftCount == 0 && store.ordinaryMarks.contains { $0.label == "QA filmstrip" } }
+        XCTAssertEqual(store.ordinaryMarks.first { $0.label == "QA filmstrip" }?.time, 4.5)
+        XCTAssertEqual(try Data(contentsOf: source), bytes)
+
+        store.previewVisible = false
+        XCTAssertNil(store.sharedPlayback)
+        XCTAssertNil(session.player.currentItem)
+    }
+#endif
     @MainActor
     func testChosenCoverUpdatesTheThumbnailAndPersistsAfterSubmitting() async throws {
         guard let fixture = ProcessInfo.processInfo.environment["VL_COVER_TEST_VIDEO"] else {

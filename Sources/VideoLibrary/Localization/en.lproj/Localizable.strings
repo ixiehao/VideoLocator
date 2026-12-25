@@ -745,3 +745,13 @@
 "开始画面检索" = "Start Visual Search";
 "更新画面索引" = "Update Visual Index";
 "画面检索需要 Apple Silicon。Intel 版支持素材库、视频预览和手动标签。" = "Visual search requires Apple Silicon. The Intel build supports libraries, video previews, and manual tags.";
+
+"胶片预览" = "Filmstrip";
+"预览范围" = "Preview Range";
+"全片" = "Full Video";
+"10 秒" = "10 Seconds";
+"30 秒" = "30 Seconds";
+"显示全部标签" = "Show All Labels";
+"显示标签" = "Show Labels";
+"单击缩略图跳到实际画面，拖动或滚动可浏览" = "Click a thumbnail to seek to its actual frame. Drag or scroll to browse.";
+"附近标记" = "Nearby Markers";
