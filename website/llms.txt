@@ -4,9 +4,9 @@
 
 ## Pages
 
-- [English](https://ixiehao.github.io/VideoLocator/)
-- [简体中文](https://ixiehao.github.io/VideoLocator/zh/)
-- [日本語](https://ixiehao.github.io/VideoLocator/ja/)
+- [English](https://ixiehao.github.io/VideoLocator/index.md)
+- [简体中文](https://ixiehao.github.io/VideoLocator/zh/index.md)
+- [日本語](https://ixiehao.github.io/VideoLocator/ja/index.md)
 
 ## Requirement
 

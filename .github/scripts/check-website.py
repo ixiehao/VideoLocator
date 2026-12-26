@@ -30,6 +30,8 @@ class Page(HTMLParser):
         self.language = None
         self.canonicals = []
         self.alternates = {}
+        self.markdown_links = []
+        self.describedby = []
         self.language_links = {}
         self.active_languages = []
         self.anchors = set()
@@ -56,7 +58,12 @@ class Page(HTMLParser):
         if tag == 'link' and attrs.get('rel') == 'canonical':
             self.canonicals.append(attrs.get('href'))
         if tag == 'link' and attrs.get('rel') == 'alternate':
-            self.alternates[attrs.get('hreflang')] = attrs.get('href')
+            if 'hreflang' in attrs:
+                self.alternates[attrs['hreflang']] = attrs.get('href')
+            elif attrs.get('type') == 'text/markdown':
+                self.markdown_links.append(attrs.get('href'))
+        if tag == 'link' and attrs.get('rel') == 'describedby':
+            self.describedby.append((attrs.get('type'), attrs.get('href')))
         if tag == 'a' and 'hreflang' in attrs:
             self.language_links[attrs['hreflang']] = attrs['href']
             if attrs.get('aria-current') == 'page':
@@ -80,6 +87,8 @@ class Page(HTMLParser):
     def check(self, language, route):
         assert self.language == language and self.h1_count == 1, self.path
         assert self.canonicals == [BASE + route] and self.alternates == ALTERNATES, self.path
+        assert self.markdown_links == [BASE + route + 'index.md'], self.path
+        assert self.describedby == [('text/plain', BASE + 'llms.txt')], self.path
         assert self.active_languages == [language], self.path
         assert set(self.language_links) == set(ROUTES), self.path
         assert self.links.count(RELEASES) >= 2, self.path
@@ -135,4 +144,8 @@ for locale, suffix in README_LOCALES.items():
 assert not any(path.is_symlink() for path in ROOT.rglob('*'))
 locations = ElementTree.parse(ROOT / 'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
 assert {location.text for location in locations} == {BASE + route for route in ROUTES.values()}
-print('English, Simplified Chinese and Japanese routes, links, images, share metadata, and sitemap verified.')
+llms = (ROOT / 'llms.txt').read_text(encoding='utf-8')
+for route in ROUTES.values():
+    markdown = ROOT / route / 'index.md'
+    assert markdown.is_file() and BASE + route + 'index.md' in llms, markdown
+print('English, Simplified Chinese and Japanese routes, links, images, share metadata, sitemap, and Markdown mirrors verified.')
