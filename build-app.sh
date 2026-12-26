@@ -37,15 +37,24 @@ cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp LICENSE "$app/Contents/Resources/VideoLocator-LICENSE.txt"
 cp Vendor/MediaPlayback/LICENSE "$app/Contents/Resources/MediaPlayback-LICENSE.txt"
 kit_source="${VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH:-$build/checkouts/NextFramePlayer}"
-if [ ! -f "$build/release/NextFramePlayer_NextFramePlayerKit.bundle/Contents/Resources/Tabler/LICENSE.txt" ] ||
-    [ ! -f "$build/release/NextFramePlayer_NextFramePlayerKit.bundle/Contents/Resources/en.lproj/Localizable.strings" ] ||
-    [ ! -f "$build/release/NextFramePlayer_NextFramePlayerKit.bundle/Contents/Resources/zh-Hans.lproj/Localizable.strings" ] ||
-    [ ! -f "$kit_source/Vendor/MediaPlayback/LICENSE" ] ||
-    [ ! -f "$kit_source/LICENSE" ]; then
-    printf '%s\n' 'NextFramePlayerKit resources or licenses are missing; resolve the SwiftPM dependency first.' >&2
-    exit 1
+if [ ! -d "$kit_source" ] && [ -z "${VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH:-}" ]; then
+    kit_source="$build/checkouts/nextframeplayer"
 fi
-ditto "$build/release/NextFramePlayer_NextFramePlayerKit.bundle" "$app/Contents/Resources/NextFramePlayer_NextFramePlayerKit.bundle"
+kit_bundle="$build/release/NextFramePlayer_NextFramePlayerKit.bundle"
+kit_resources="$kit_bundle/Contents/Resources"
+if [ ! -d "$kit_resources" ]; then
+    kit_resources="$kit_bundle"
+fi
+for required in "$kit_resources/Tabler/LICENSE.txt" \
+    "$kit_resources/en.lproj/Localizable.strings" \
+    "$kit_resources/zh-Hans.lproj/Localizable.strings" \
+    "$kit_source/Vendor/MediaPlayback/LICENSE" "$kit_source/LICENSE"; do
+    if [ ! -f "$required" ]; then
+        printf 'NextFramePlayerKit resource or license is missing: %s\n' "$required" >&2
+        exit 1
+    fi
+done
+ditto "$kit_bundle" "$app/Contents/Resources/NextFramePlayer_NextFramePlayerKit.bundle"
 cp "$kit_source/LICENSE" "$app/Contents/Resources/NextFramePlayerKit-LICENSE.txt"
 cp "$kit_source/Vendor/MediaPlayback/LICENSE" "$app/Contents/Resources/NextFramePlayer-MediaPlayback-LICENSE.txt"
 cp Index/video_index.py Index/index_storage.py Index/visual_catalog.py \
