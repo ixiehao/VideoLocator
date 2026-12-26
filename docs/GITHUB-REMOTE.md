@@ -19,7 +19,7 @@
 | 序号 | 操作 | 说明 |
 | --- | --- | --- |
 | 1 | 仓库设置与 GitHub Pages | Pages 已启用（2026-12-22 核对）：仓库公开，`https://ixiehao.github.io/VideoLocator/` 及 `/zh/`、`/ja/`、`sitemap.xml` 均返回 200。`website/` 由 `.github/workflows/pages.yml`（工作流 `Deploy Video Locator website`）在 `main` 分支的页面、校验脚本或工作流变更时验证并部署，Pages 发布来源为 GitHub Actions，HTTPS 强制；最近一次部署为 2026-12-11 成功。仓库描述与主页已填写；主题（topics）为空未设置；`main` 未设分支保护（无保护规则、无 rulesets，可直接推送）；合并方式允许 merge、squash、rebase，未开启合并后自动删除分支；Wiki 开启、Discussions 关闭；社交预览需在仓库网页设置中人工核对（API 不返回）。以上设置是否调整需另行授权。 |
-| 2 | 版本与标签 | 已发布的 `v0.3.95` 标签指向原发布提交（构建号 98），不要替换或移动。`build-app.sh` 已递增为 0.4.1（构建号 104），对应 2026-12-26 本地试用包（内置预览播放器替换为 NextFramePlayerKit `Kit-v0.2.1` / `9ab121e`）；`main` 上仍有一批 0.4.x 本地提交（含 NextFramePlayerKit 接入与本次打包文档）尚未推送到 `origin/main`，也未创建 `v0.4.1` 标签或 Release，相关远端操作需另行授权。后续版本继续递增版本和构建号。 |
+| 2 | 版本与标签 | 已发布的 `v0.3.95` 标签指向原发布提交（构建号 98），不要替换或移动。`build-app.sh` 已递增为 0.4.1（构建号 104），对应 2026-12-26 本地试用包（内置预览播放器替换为 NextFramePlayerKit `Kit-v0.2.1` / `9ab121e`）；播放器接入代码和 `Kit-v0.2.2` 版本锁合并至 `main`，尚未创建 `v0.4.1` 标签或 Release，相关发布操作需另行授权。后续版本继续递增版本和构建号。 |
 | 3 | 正式构建与安装包 | 执行 `VIDELOCATOR_RELEASE_REPOSITORY=ixiehao/VideoLocator sh build-app.sh`；配置打包 Python 后执行 `sh package-trial.sh`，生成 `dist/VideoLocator-<版本>-Mac-AppleSilicon.dmg` 与 `.sha256`。 |
 | 4 | 创建 GitHub Release | 使用对应 `v<版本>` 标签发布正式安装包与校验文件，按实际发布类型标注预览或正式，写明仅支持 Apple Silicon、macOS 14 及以上、ad-hoc 签名且未公证。`dist/` 里的组件压缩包与校验文件是否随 Release 公开，需先核对既有发布安排和许可后决定。 |
 | 5 | 同步公开首页稿 | `docs/distribution/README.md` 是公开仓库首页稿；发布后如需同步到 GitHub 文档仓库，需单独授权。 |
