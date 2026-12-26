@@ -2,13 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 
-app_version=0.4.1
+app_version=0.4.2
 if [ -n "${VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH:-}" ]; then
     if [ "${VIDEOLOCATOR_ALLOW_DEVELOPMENT_KIT:-}" != 1 ]; then
         printf '%s\n' 'Local Kit overrides require VIDEOLOCATOR_ALLOW_DEVELOPMENT_KIT=1 for a development build.' >&2
         exit 1
     fi
-    app_version=0.4.1-dev
+    app_version=0.4.2-dev
 fi
 
 build="$PWD/.build"
@@ -81,7 +81,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon.icns</string>
     <key>CFBundleShortVersionString</key><string>$app_version</string>
-    <key>CFBundleVersion</key><string>104</string>
+    <key>CFBundleVersion</key><string>105</string>
     <key>VideoLocatorReleaseRepository</key><string>$release_repository</string>
     <key>VideoLibraryManagedComponents</key><true/>
     <key>LSMinimumSystemVersion</key><string>$minimum_os</string>

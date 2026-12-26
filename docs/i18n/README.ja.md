@@ -1,8 +1,8 @@
 # Video Locator
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-<img src="website/assets/share-find-videos-ja.png" width="820" alt="Video Locator — タグや場面から動画を検索し、該当時刻に移動。" />
+<img src="../../website/assets/share-find-videos-ja.png" width="820" alt="Video Locator — タグや場面から動画を検索し、該当時刻に移動。" />
 
 [公式サイト](https://ixiehao.github.io/VideoLocator/ja/) · [ダウンロードとリリースノート](https://github.com/ixiehao/VideoLocator/releases/latest)
 
@@ -14,6 +14,9 @@
 
 リリースページでお使いの Mac に合った **Apple シリコン版**または **Intel 版**の DMG を選びます。いずれも macOS 14 以降が必要です。DMG を開き、Video Locator を「アプリケーション」へドラッグしてください。リリースページに SHA-256 チェックサムを掲載しています。アプリはアドホック署名済みで、Apple の公証は受けていません。
 
+
+フィルムストリップは動画全体・10秒・30秒の範囲を表示し、サムネイルやタグから再生位置へ移動できます。通常表示と拡大表示で再生位置を共有します。
+
 ## スクロールでシーク・微調整
 
 動画の上でマウスホイールやトラックパッドを使ってスクロールすると、前後の場面へ移動します。**Option (⌥)** キーを押しながら操作すると、移動幅を小さくできます。通常のプレビューと拡大プレーヤーの両方で使えます。サムネイル上ではサムネイル一覧がスクロールします。
@@ -22,4 +25,4 @@
 
 フォルダを追加し、動画を選んで目的のフレームにタグを付けます。ファイル名とタグによる検索は両方のビルドで利用できます。オプションの場面検索は Apple シリコンが必要です。Python 3.14 を用意し、「モデルと推論ライブラリ」でモデルを選んでフレームのインデックスを作成します。SigLIP 2 は英語と中国語の検索に対応します。タグとインデックスは素材フォルダに保存されます。
 
-[ビルドガイド](docs/BUILDING.md) · [ライセンス MIT](LICENSE)
+[ビルドガイド](../BUILDING.md) · [ライセンス MIT](../../LICENSE)

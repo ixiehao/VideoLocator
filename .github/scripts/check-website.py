@@ -129,9 +129,9 @@ for language, route in ROUTES.items():
 for locale, suffix in README_LOCALES.items():
     share_name = f'share-find-videos-{locale}.png'
     check_share_image(share_name)
-    readme = ROOT.parent / f'README{suffix}.md'
+    readme = ROOT.parent / 'README.md' if not suffix else ROOT.parent / 'docs' / 'i18n' / f'README{suffix}.md'
     parser = Page(readme)
-    assert any(image.get('src') == f'website/assets/{share_name}' and image.get('alt') for image in parser.images), readme
+    assert any(image.get('src') == f'{"../../" if suffix else ""}website/assets/{share_name}' and image.get('alt') for image in parser.images), readme
 assert not any(path.is_symlink() for path in ROOT.rglob('*'))
 locations = ElementTree.parse(ROOT / 'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
 assert {location.text for location in locations} == {BASE + route for route in ROUTES.values()}

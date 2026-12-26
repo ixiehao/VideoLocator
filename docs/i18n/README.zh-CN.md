@@ -1,8 +1,8 @@
 # Video Locator
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-<img src="website/assets/share-find-videos-zh.png" width="820" alt="Video Locator — 按标签或画面快速找到视频，直接定位原片时间点。" />
+<img src="../../website/assets/share-find-videos-zh.png" width="820" alt="Video Locator — 按标签或画面快速找到视频，直接定位原片时间点。" />
 
 [官网](https://ixiehao.github.io/VideoLocator/zh/) · [发布与下载](https://github.com/ixiehao/VideoLocator/releases/latest)
 
@@ -12,7 +12,7 @@
 
 从 [GitHub Releases](https://github.com/ixiehao/VideoLocator/releases/latest) 按处理器选择 Apple Silicon 或 Intel 安装包。打开 DMG，把左侧的 Video Locator 拖到右侧「应用程序」。支持 macOS 14 或更新版本。两种安装包都支持轻量模式。可选的画面检索需要 Apple Silicon。素材库、快速预览和手动标签由 Swift 与 SQLite 处理。应用采用 ad-hoc 签名，尚未通过 Apple 公证。安装包包含应用、四种界面语言和组件清单。
 
-工作台左侧选择素材库，中间浏览可搜索的列表或网格，右侧预览视频和时间标记。左侧目录列表随窗口高度伸展，「标签管理」和「模型与推理库」固定在侧栏底部。列表和网格优先显示「封面」标签指定的画面，其次显示搜索命中、第一处标记或自动封面。右侧预览随窗口宽度调整，视频信息紧凑显示，长路径可换行和复制。应用图标使用冰蓝横片与取景角标。[查看图标原稿](Resources/AppIcon.svg) 支持按文件名和相对路径搜索，按素材文件夹或修改日期筛选，每页读取 100 条。
+工作台左侧选择素材库，中间浏览可搜索的列表或网格，右侧预览视频和时间标记。左侧目录列表随窗口高度伸展，「标签管理」和「模型与推理库」固定在侧栏底部。列表和网格优先显示「封面」标签指定的画面，其次显示搜索命中、第一处标记或自动封面。右侧预览随窗口宽度调整，视频信息紧凑显示，长路径可换行和复制。应用图标使用冰蓝横片与取景角标。[查看图标原稿](../../Resources/AppIcon.svg) 支持按文件名和相对路径搜索，按素材文件夹或修改日期筛选，每页读取 100 条。
 
 从「本地视频检索」升级时，先退出旧应用，再启动 Video Locator。新版沿用既有应用标识和本地数据目录，可直接读取旧版的索引、设置及已安装组件。
 
@@ -26,7 +26,7 @@
 
 使用 SigLIP 2 时，应用编码图像和中文查询，并结合 macOS Vision 的场景和人物证据排序。索引保留规律抽样，并为长片中的短镜头补充取帧。复杂动作、短镜头和无对应画面的查询仍可能漏检或误报。分析、检索和预览均在本机运行。
 
-索引保存在各素材库中。缩略图缓存在内存，播放以只读方式访问原视频。图标采用 Tabler Icons Outline v3.57.0，MIT 声明随应用分发。[索引位置和权限](Index/README.md) · [Tabler Icons](https://github.com/tabler/tabler-icons/tree/v3.57.0)
+索引保存在各素材库中。缩略图缓存在内存，播放以只读方式访问原视频。图标采用 Tabler Icons Outline v3.57.0，MIT 声明随应用分发。[索引位置和权限](../../Index/README.md) · [Tabler Icons](https://github.com/tabler/tabler-icons/tree/v3.57.0)
 
 把列表中已建立文件索引的影片拖到左侧另一个素材库，即可移动到目标文件夹根目录。暂存标记会先提交，已有索引、时间标记和用到的标签随影片迁移。同名时保留两个位置的原文件并提示。跨盘时先校验目标副本并写好目标索引，再移除源文件。
 
@@ -41,6 +41,8 @@
 图文模型检索会比较同一视频中短时间内的画面特征，将高度相似的命中合并并保留相关度最高的时间点。macOS Vision 检索按时间间隔合并相邻命中。画面索引可继续复用。
 
 ## 快速浏览和手动标记
+
+胶片预览可显示全片、10 秒或 30 秒范围，点击缩略图和标签标记可跳转，并可按标签筛选。普通预览与放大观看共享播放位置。
 
 单击或拖动播放器进度条可按时间定位。拖动时画面和时间码随位置更新，松手后精确定位。按住 Option 拖动可微调，进度条聚焦时可用左右方向键逐帧移动。
 
@@ -72,7 +74,7 @@ MKV、WebM 等系统播放器无法打开的格式，可通过本机 FFmpeg 浏�
 
 同一素材库经 Windows 版保存后，主索引里可能记录 Windows 盘符路径和 64 位磁盘设备编号。从 Windows 切回 Mac 时，已登记的素材库会通过主索引和备份的 UUID 恢复。首个已核对的素材库和视频列表先显示，其余库分批补齐。应用随后检查目录、载入新发现的完整素材库，再自动续扫可写盘上原有的待处理清单。同盘已经开始的续扫会短暂让出视频读取。保持应用打开并重新接盘时，应用核对目录身份和时间戳，复用无变化的目录列表，同时检查各级子目录。只读挂载时同样可以浏览，手动暂停继续生效。
 
-Mac 在可识别磁盘身份的移动硬盘上，将已验证的文件状态保存在随盘索引内。Windows 更新自己的设备编号后，Mac 仍可复用上次验证过的影片和标记。首次遇到无法核对的文件，或本机观测到身份、大小和时间变化时，仍会读取内容校验。Windows 写入的空扫描状态文件可在 Mac 上继续扫描。 [跨系统索引约定](Index/README.md#跨系统索引)
+Mac 在可识别磁盘身份的移动硬盘上，将已验证的文件状态保存在随盘索引内。Windows 更新自己的设备编号后，Mac 仍可复用上次验证过的影片和标记。首次遇到无法核对的文件，或本机观测到身份、大小和时间变化时，仍会读取内容校验。Windows 写入的空扫描状态文件可在 Mac 上继续扫描。 [跨系统索引约定](../../Index/README.md#跨系统索引)
 
 ## 菜单、语言与更新
 
@@ -120,10 +122,10 @@ Mac 在可识别磁盘身份的移动硬盘上，将已验证的文件状态保�
 
 打包机首次配置时，运行 `python3.14 -m venv .build/dmg-tools` 和 `.build/dmg-tools/bin/python3 -m pip install -r Resources/Installer/requirements.txt`。也可用 `PACKAGING_PYTHON` 指定已安装这些依赖的解释器。打包脚本会挂载成品，核验背景、窗口尺寸、应用与「应用程序」的位置以及应用签名。
 
-[试用版实际评测](画面检索评测.md)包含素材来源、检索速度、命中率和漏检案例。
+[试用版实际评测](../../tools/visual-evaluation/画面检索评测.md)包含素材来源、检索速度、命中率和漏检案例。
 
-[维护文档](docs/README.md)包含验证、正式构建和发布流程。
+[维护文档](../README.md)包含验证、正式构建和发布流程。
 
 ## 许可证
 
-Video Locator 免费开源，采用 [MIT 许可证](LICENSE)。第三方组件沿用各自的许可证。 [构建指南与第三方说明](docs/BUILDING.md)
+Video Locator 免费开源，采用 [MIT 许可证](../../LICENSE)。第三方组件沿用各自的许可证。 [构建指南与第三方说明](../BUILDING.md)

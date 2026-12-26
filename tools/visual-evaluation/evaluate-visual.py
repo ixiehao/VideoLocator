@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("database", type=Path)
 parser.add_argument("--cases", type=Path, default=root / "评测查询.json")
-parser.add_argument("--backend", type=Path, default=root / "Index" / "video_index.py")
+parser.add_argument("--backend", type=Path, default=root.parent.parent / "Index" / "video_index.py")
 parser.add_argument("--model-dir", type=Path)
 parser.add_argument("--repeats", type=int, default=3)
 args = parser.parse_args()

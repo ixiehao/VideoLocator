@@ -6,7 +6,7 @@ Want to see the highlights from a whole folder at a glance? [ShotMap](https://ix
 
 [Website](https://ixiehao.github.io/VideoLocator/) · [Download for Mac](https://github.com/ixiehao/VideoLocator/releases/latest) · [Report an issue](https://github.com/ixiehao/VideoLocator/issues)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+[English](README.md) · [简体中文](docs/i18n/README.zh-CN.md) · [Français](docs/i18n/README.fr.md) · [Русский](docs/i18n/README.ru.md) · [Español](docs/i18n/README.es.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md)
 
 <img src="website/assets/share-find-videos-en.png" width="820" alt="Video Locator — Find videos by tag or scene, and jump to the matching moment." />
 
@@ -23,8 +23,10 @@ Choose **Video Locator → About Video Locator** to copy the installed version, 
 ## Browse and mark footage
 
 1. Choose **Add Folder**. Subfolders are included, and the list fills in as the library is scanned.
-2. Select a video and use the timeline or the **Quick Browse** thumbnails to find a frame. Apply an existing label or type a new one in **Manual Marking**.
+2. Select a video and use the timeline, filmstrip, or **Quick Browse** thumbnails to find a frame. Apply an existing label or type a new one in **Manual Marking**.
 3. Search by filename or tag. Click a tagged result to jump back to the marked frame. In **Tag Library**, you can manage labels or transfer tag names between libraries via import and export.
+
+The filmstrip shows the full video or a 10- or 30-second window, with your labels as markers. Click a thumbnail or marker to seek, and filter markers by label. The compact and enlarged previews share the same playback position.
 
 Scroll over the preview image with a mouse or trackpad to move through the video. Hold Option to move in smaller increments. This works in the library preview and the enlarged player. Scrolling over the **Quick Browse** or marked thumbnails still moves the thumbnail strip.
 
