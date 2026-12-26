@@ -1,7 +1,7 @@
 {
   "kitVersion": "0.2.2",
   "kitCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
-  "hostCommit": "7368508cf1431dfc614fe5a17398ccba46c06d53",
+  "hostCommit": "a6318c92b3f68f768a4d86f993b630e415f45ea3",
   "verifiedAt": "2026-12-26",
   "regression": "kit-host-upgrade.sh 构建与回归通过",
   "kitTag": "Kit-v0.2.2"
