@@ -175,6 +175,7 @@ final class LibraryStore: ObservableObject {
     // otherwise an early library switch would drop libraries not yet listed.
     private var hasCompleteSourceList = false
     private var requestedPage = 0
+    private var previewInteractionRevision = 0
     private var previewTask: Task<Void, Never>?
     private let markingDisk = MarkingDiskKeepAlive()
     private var markingPreviewActive = false
@@ -297,14 +298,16 @@ final class LibraryStore: ObservableObject {
     }
     var previewTime: Double? { wheelScrubTarget ?? selectedHitTime ?? (checkingPreviewIndex ? nil : video?.hitTime) }
     var quickBrowseFile: Video? { previewFile }
-    var canBrowseFrames: Bool { !loadingPreview && (player != nil || stillPreview != nil) }
+    var canBrowseFrames: Bool {
+        !loadingPreview && (stillPreview != nil || (player?.currentItem != nil && (sharedPlayback?.isReady ?? true)))
+    }
     var canSetCover: Bool {
         !isSwitchingLibrary && canBrowseFrames && !seekingPreview && !isScrubbing && !sharedPreviewUnconfirmed && !checkingPreviewIndex &&
             previewIndexWriteWarning == nil && !isMovingCurrentVideo && video?.isPending == false
     }
     var sharedPreviewUnconfirmed: Bool {
         if let session = sharedPlayback {
-            return session.isSeeking || session.activeScrub != nil || session.notice != nil
+            return !session.isReady || session.player.currentItem == nil || session.isSeeking || session.activeScrub != nil || session.notice != nil
         }
         return false
     }
@@ -975,6 +978,7 @@ final class LibraryStore: ObservableObject {
         savedMarks = []
         guard previewVisible, let video else { return }
         let targetTime = previewTime
+        let openingInteractionRevision = previewInteractionRevision
         let device = video.mountedVolumeDevice
         let priority = catalog.native.diskReads
         let previewPriority = priority.beginPreview(on: device)
@@ -990,7 +994,7 @@ final class LibraryStore: ObservableObject {
                 if needsCheck {
                     // Let the player's first reads finish before starting a possible full-file digest.
                     try await Task.sleep(for: .milliseconds(350))
-                    try await checkPreviewIndex(for: video, openingTarget: targetTime)
+                    try await checkPreviewIndex(for: video, openingTarget: targetTime, openingInteractionRevision: openingInteractionRevision)
                 } else if !video.isPending && video.manualMarks == nil {
                     refreshMarks(for: video)
                 }
@@ -1043,7 +1047,7 @@ final class LibraryStore: ObservableObject {
         return needsCheck
     }
 
-    private func checkPreviewIndex(for video: Video, openingTarget: Double?) async throws {
+    private func checkPreviewIndex(for video: Video, openingTarget: Double?, openingInteractionRevision: Int? = nil) async throws {
         let result: PreviewIndexResult = try await catalog.run(["revalidate-video", "--", String(video.sourceId),
                                                                 String(video.assetId), video.relativePath])
         try Task.checkCancellation()
@@ -1065,10 +1069,11 @@ final class LibraryStore: ObservableObject {
         savedMarks = current.manualMarks ?? []
         if !current.isPending && current.manualMarks == nil { refreshMarks(for: current) }
         let idleAtStart = selectedHitTime == nil && !isScrubbing && (player?.rate ?? 0) == 0
+            && sharedPlayback?.activeScrub == nil && sharedPlayback?.isSeeking != true
             && (player?.currentTime().seconds ?? 0) < 0.15
         previewIndexWriteWarning = result.writeWarning
         checkingPreviewIndex = false
-        if let openingTarget, idleAtStart { seekPreview(openingTarget) }
+        if let openingTarget, idleAtStart, openingInteractionRevision == previewInteractionRevision { seekPreview(openingTarget) }
     }
 
     func retryPreviewIndex() {
@@ -1165,7 +1170,7 @@ final class LibraryStore: ObservableObject {
     }
 
     private func openSharedPreview(_ file: Video, at time: Double?, indexedLength: Double?) async throws -> Bool {
-        let session = PlaybackSession(openTimeout: nil, automaticallyLoadsExternalSubtitles: false)
+        let session = PlaybackSession(automaticallyLoadsExternalSubtitles: false)
         sharedPlayback = session
         session.open(file.url)
         while session.state == .loading {
@@ -1196,6 +1201,14 @@ final class LibraryStore: ObservableObject {
     }
 
     private func observeSharedPreview(_ session: PlaybackSession) {
+        session.$state.sink { [weak self, weak session] state in
+            guard case .failed = state else { return }
+            Task { @MainActor in
+                guard let self, let session, self.sharedPlayback === session, case .failed = session.state else { return }
+                self.clearMediaPreview()
+                self.previewError = "无法从这个视频读取预览画面。"
+            }
+        }.store(in: &sharedPlaybackObservers)
         session.$isSeeking.combineLatest(session.$activeScrub, session.$notice).sink { [weak self, weak session] _, _, _ in
             Task { @MainActor in
                 guard let self, let session, self.sharedPlayback === session else { return }
@@ -1220,6 +1233,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func activateSharedFilmstrip() {
+        previewInteractionRevision &+= 1
         if seekRequestID != nil || beforeScrub != nil { cancelPreviewSeek() }
         prioritizeSharedPreview()
         noteMarkingActivity()
@@ -1236,6 +1250,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func toggleSharedPlayback() {
+        previewInteractionRevision &+= 1
         guard let session = sharedPlayback, session.isReady, !session.isSeeking, session.activeScrub == nil else { return }
         if session.hasPlaybackIntent { session.pauseAndCancelPendingTransport() }
         else if session.player.currentTime().seconds >= session.duration - 0.025 { session.seek(to: 0, resumePlayback: true) }
@@ -1244,11 +1259,23 @@ final class LibraryStore: ObservableObject {
     }
 
     func stepSharedPlayback(_ direction: Int) {
+        previewInteractionRevision &+= 1
         guard let session = sharedPlayback, session.canStep else { return }
         noteMarkingActivity()
         guard let item = session.player.currentItem else { return }
         if direction > 0 ? item.canStepForward : item.canStepBackward {
-            session.step(by: direction)
+            let time = session.player.currentTime().seconds
+            guard time.isFinite else { return }
+            seekPreview(time, allowApproximate: false)
+            let request = previewInteractionRevision
+            let normalization = seekTask
+            Task { [weak self, weak session] in
+                await normalization?.value
+                guard let self, let session, self.sharedPlayback === session,
+                      self.previewInteractionRevision == request, !self.previewSeekFailed,
+                      session.canStep else { return }
+                session.step(by: direction)
+            }
         } else {
             seekPreview(max(0, min(session.duration, session.confirmedTime + Double(direction) * session.frameDurationSeconds)),
                         allowApproximate: false)
@@ -1492,6 +1519,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func handleTimeline(_ action: ClipTimelineAction) {
+        previewInteractionRevision &+= 1
         guard !isSwitchingLibrary else { return }
         noteMarkingActivity()
         switch action {
@@ -1508,6 +1536,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func movePreviewWithWheel(by delta: TimeInterval) {
+        previewInteractionRevision &+= 1
         guard canUsePreviewWheel, let duration, delta.isFinite, delta != 0 else { return }
         // Accumulate against the requested position, since decoding may still
         // be presenting an earlier frame when the next event arrives.
@@ -1616,6 +1645,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func seekPreview(_ time: Double, resumePlayback: Bool = false, allowApproximate: Bool = true) {
+        previewInteractionRevision &+= 1
         guard !isSwitchingLibrary, let previewFile, canBrowseFrames, time.isFinite, time >= 0 else { return }
         noteMarkingActivity()
         stopScrubbing()

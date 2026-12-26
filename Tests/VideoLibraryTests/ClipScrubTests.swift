@@ -29,6 +29,8 @@ final class ClipScrubTests: XCTestCase {
         let session = try XCTUnwrap(store.sharedPlayback)
         XCTAssertTrue(store.player === session.player)
 
+        store.seekPreview(8)
+        store.activateSharedFilmstrip()
         session.scrub(to: 4.5, surface: .filmstripDrag)
         XCTAssertFalse(store.canSetCover)
         store.addMark("must-not-stage") {}
@@ -42,6 +44,18 @@ final class ClipScrubTests: XCTestCase {
         try await waitFor { store.currentDraftCount == 0 && store.ordinaryMarks.contains { $0.label == "QA filmstrip" } }
         XCTAssertEqual(store.ordinaryMarks.first { $0.label == "QA filmstrip" }?.time, 4.5)
         XCTAssertEqual(try Data(contentsOf: source), bytes)
+
+        store.seekPreview(6.0, allowApproximate: false)
+        try await waitFor { !store.seekingPreview }
+        store.toggleSharedPlayback()
+        try await Task.sleep(for: .milliseconds(240))
+        store.toggleSharedPlayback()
+        let beforeStep = session.player.currentTime().seconds
+        store.stepSharedPlayback(1)
+        try await waitFor { !store.seekingPreview && !session.isSeeking && session.player.currentTime().seconds > beforeStep }
+        let afterStep = session.player.currentTime().seconds
+        XCTAssertGreaterThan(afterStep, beforeStep)
+        XCTAssertLessThan(afterStep - beforeStep, 0.1)
 
         store.previewVisible = false
         XCTAssertNil(store.sharedPlayback)

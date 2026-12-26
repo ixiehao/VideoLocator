@@ -895,10 +895,7 @@ private struct LibraryClipPlayer: NSViewRepresentable {
 private func clipControls(_ store: LibraryStore) -> some View {
     VStack(spacing: 0) {
         if let session = store.sharedPlayback, session.isReady {
-            ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
-                                 seeking: store.seekingPreview || store.isWheelScrubbing || (store.sharedTransportBusy && !store.isScrubbing),
-                                 perform: store.handleTimeline, toggleNativePlayback: store.toggleSharedPlayback,
-                                 stepNativePlayback: store.stepSharedPlayback)
+            SharedClipControls(store: store, session: session)
             SharedClipFilmstrip(store: store, session: session)
         } else {
             ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
@@ -913,6 +910,18 @@ private func clipControls(_ store: LibraryStore) -> some View {
                 .background(LibraryPalette.canvas)
                 .accessibilityIdentifier("clip-seek-warning")
         }
+    }
+}
+
+private struct SharedClipControls: View {
+    @ObservedObject var store: LibraryStore
+    @ObservedObject var session: PlaybackSession
+
+    var body: some View {
+        ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
+                             seeking: store.seekingPreview || store.isWheelScrubbing || (store.sharedTransportBusy && !store.isScrubbing),
+                             perform: store.handleTimeline, sharedPosition: session.position,
+                             toggleNativePlayback: store.toggleSharedPlayback, stepNativePlayback: store.stepSharedPlayback)
     }
 }
 

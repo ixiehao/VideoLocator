@@ -2,6 +2,15 @@
 set -eu
 cd "$(dirname "$0")"
 
+app_version=0.4.1
+if [ -n "${VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH:-}" ]; then
+    if [ "${VIDEOLOCATOR_ALLOW_DEVELOPMENT_KIT:-}" != 1 ]; then
+        printf '%s\n' 'Local Kit overrides require VIDEOLOCATOR_ALLOW_DEVELOPMENT_KIT=1 for a development build.' >&2
+        exit 1
+    fi
+    app_version=0.4.1-dev
+fi
+
 build="$PWD/.build"
 export CLANG_MODULE_CACHE_PATH="$build/ModuleCache"
 mkdir -p "$build/cache" "$build/config" "$build/security"
@@ -28,18 +37,16 @@ cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp LICENSE "$app/Contents/Resources/VideoLocator-LICENSE.txt"
 cp Vendor/MediaPlayback/LICENSE "$app/Contents/Resources/MediaPlayback-LICENSE.txt"
 kit_source="${VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH:-$build/checkouts/NextFramePlayer}"
-if [ ! -d "$build/release/NextFramePlayer_NextFramePlayerKit.bundle" ] || [ ! -f "$kit_source/Vendor/MediaPlayback/LICENSE" ]; then
+if [ ! -f "$build/release/NextFramePlayer_NextFramePlayerKit.bundle/Contents/Resources/Tabler/LICENSE.txt" ] ||
+    [ ! -f "$build/release/NextFramePlayer_NextFramePlayerKit.bundle/Contents/Resources/en.lproj/Localizable.strings" ] ||
+    [ ! -f "$build/release/NextFramePlayer_NextFramePlayerKit.bundle/Contents/Resources/zh-Hans.lproj/Localizable.strings" ] ||
+    [ ! -f "$kit_source/Vendor/MediaPlayback/LICENSE" ] ||
+    [ ! -f "$kit_source/LICENSE" ]; then
     printf '%s\n' 'NextFramePlayerKit resources or licenses are missing; resolve the SwiftPM dependency first.' >&2
     exit 1
 fi
 ditto "$build/release/NextFramePlayer_NextFramePlayerKit.bundle" "$app/Contents/Resources/NextFramePlayer_NextFramePlayerKit.bundle"
-if [ -f "$kit_source/LICENSE" ]; then
-    cp "$kit_source/LICENSE" "$app/Contents/Resources/NextFramePlayerKit-LICENSE.txt"
-else
-    # Kit-v0.2.1 predates the upstream LICENSE file (added in 839b0ff); the
-    # project is MIT licensed, so ship the release license text from the host.
-    cp Resources/NextFramePlayerKit-LICENSE.txt "$app/Contents/Resources/NextFramePlayerKit-LICENSE.txt"
-fi
+cp "$kit_source/LICENSE" "$app/Contents/Resources/NextFramePlayerKit-LICENSE.txt"
 cp "$kit_source/Vendor/MediaPlayback/LICENSE" "$app/Contents/Resources/NextFramePlayer-MediaPlayback-LICENSE.txt"
 cp Index/video_index.py Index/index_storage.py Index/visual_catalog.py \
     Index/embedding_search.py Index/auto_tags.py Index/auto_tag_calibration.py Index/component_manager.py \
@@ -64,7 +71,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string><string>zh-Hant</string><string>ja</string></array>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon.icns</string>
-    <key>CFBundleShortVersionString</key><string>0.4.1</string>
+    <key>CFBundleShortVersionString</key><string>$app_version</string>
     <key>CFBundleVersion</key><string>104</string>
     <key>VideoLocatorReleaseRepository</key><string>$release_repository</string>
     <key>VideoLibraryManagedComponents</key><true/>

@@ -17,6 +17,7 @@ struct ClipPlaybackControls: View {
     let selectedTime: Double?
     let seeking: Bool
     let perform: (ClipTimelineAction) -> Void
+    var sharedPosition: Double? = nil
     var toggleNativePlayback: (() -> Void)? = nil
     var stepNativePlayback: ((Int) -> Void)? = nil
 
@@ -28,7 +29,7 @@ struct ClipPlaybackControls: View {
 
     private var length: Double { duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 0 }
     private var position: Double {
-        let time = drag?.seconds ?? (seeking || player == nil ? selectedTime : nil) ?? clock.seconds
+        let time = drag?.seconds ?? sharedPosition ?? (seeking || player == nil ? selectedTime : nil) ?? clock.seconds
         return min(length > 0 ? length : time, max(0, time))
     }
 
