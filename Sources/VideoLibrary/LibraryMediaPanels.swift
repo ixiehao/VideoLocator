@@ -1,9 +1,7 @@
 import AVKit
 import MediaPlayback
-import SwiftUI
-#if canImport(NextFramePlayerKit)
 import NextFramePlayerKit
-#endif
+import SwiftUI
 
 struct FavoriteMenuButton: View {
     @ObservedObject var store: LibraryStore
@@ -896,7 +894,6 @@ private struct LibraryClipPlayer: NSViewRepresentable {
 @MainActor
 private func clipControls(_ store: LibraryStore) -> some View {
     VStack(spacing: 0) {
-#if canImport(NextFramePlayerKit)
         if let session = store.sharedPlayback, session.isReady {
             ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
                                  seeking: store.seekingPreview || store.isWheelScrubbing || (store.sharedTransportBusy && !store.isScrubbing),
@@ -907,10 +904,6 @@ private func clipControls(_ store: LibraryStore) -> some View {
             ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
                                  seeking: store.seekingPreview || store.isWheelScrubbing, perform: store.handleTimeline)
         }
-#else
-        ClipPlaybackControls(player: store.player, duration: store.duration, selectedTime: store.previewTime,
-                             seeking: store.seekingPreview || store.isWheelScrubbing, perform: store.handleTimeline)
-#endif
         if store.previewSeekFailed {
             Text(VL("无法定位到所选画面，请重试。"))
                 .font(.caption)
@@ -923,7 +916,6 @@ private func clipControls(_ store: LibraryStore) -> some View {
     }
 }
 
-#if canImport(NextFramePlayerKit)
 private struct SharedClipFilmstrip: View {
     @ObservedObject var store: LibraryStore
     @ObservedObject var session: PlaybackSession
@@ -970,7 +962,6 @@ private struct SharedClipFilmstrip: View {
         .background(LibraryPalette.canvas)
     }
 }
-#endif
 
 @MainActor
 @ViewBuilder

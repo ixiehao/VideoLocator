@@ -1,14 +1,11 @@
 import AppKit
 import AVFoundation
 import Combine
+import NextFramePlayerKit
 import XCTest
 @testable import VideoLibrary
-#if canImport(NextFramePlayerKit)
-import NextFramePlayerKit
-#endif
 
 final class ClipScrubTests: XCTestCase {
-#if canImport(NextFramePlayerKit)
     @MainActor
     func testSharedFilmstripCommitFeedsOriginalTagTransaction() async throws {
         guard let fixture = ProcessInfo.processInfo.environment["VL_SCRUB_TEST_VIDEO"] else {
@@ -50,7 +47,6 @@ final class ClipScrubTests: XCTestCase {
         XCTAssertNil(store.sharedPlayback)
         XCTAssertNil(session.player.currentItem)
     }
-#endif
     @MainActor
     func testChosenCoverUpdatesTheThumbnailAndPersistsAfterSubmitting() async throws {
         guard let fixture = ProcessInfo.processInfo.environment["VL_COVER_TEST_VIDEO"] else {

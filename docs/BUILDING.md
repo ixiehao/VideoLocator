@@ -16,16 +16,19 @@ The build creates and ad-hoc signs `dist/Video Locator.app`. Open that app to us
 
 The buildable source is on the default branch. The `v0.3.95` tag predates source publication and contains the release README. The original installer is the DMG attached to that release.
 
-### Optional local NextFramePlayerKit preview
+### Preview player: NextFramePlayerKit
 
-The normal checkout retains the original player and requires no external package. For a local integration preview, set `VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH` to the absolute path of an authorized Kit checkout and use a separate SwiftPM build directory for testing:
+Native previews run on [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer), pinned to the public `Kit-v0.2.1` revision in `Package.swift` and locked in `Package.resolved`. The first build resolves the package from GitHub; no separate checkout is needed.
 
 ```sh
-VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH=/absolute/path/NextFramePlayer swift test --disable-sandbox --scratch-path .build/nextframe-tests
-VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH=/absolute/path/NextFramePlayer sh build-app.sh
+swift package resolve
+sh build-app.sh
 ```
 
-The existing library, search, index verification, draft and mark submission own their original data. Native video previews use a single Kit session shared by the compact and expanded views; the existing timeline, 12/24/48 quick browse and marked thumbnails remain available. The embedded filmstrip adds full/local time ranges, true-frame thumbnail seeks, hover previews and filtering of visible marks. A failed native session uses the original native and compatible-still opening paths. Marking checks the current source, confirmed transport and original database preconditions. No new database schema or bridge connection is needed. Record both project commits for each local preview; updating the dependency with a compatible API normally requires rebuilding and testing the existing adapter.
+Set `VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH` to an absolute Kit checkout only while changing the Kit itself; the dependency then resolves locally instead of from GitHub.
+
+One Kit session is shared by the compact and expanded previews. The existing library, search, index verification, draft and mark submission still own their original data, and the timeline, 12/24/48 quick browse and marked thumbnails remain available. The embedded filmstrip adds full/local time ranges, true-frame thumbnail seeks, hover previews and filtering of visible marks. A media file the session cannot open falls back to the original native and compatible-still paths. Marking checks the current source, confirmed transport and original database preconditions; no new database schema or bridge connection is needed. `build-app.sh` bundles the Kit resources plus the Kit and vendored MediaPlayback MIT licenses; the frozen `Kit-v0.2.1` source tag predates the upstream `LICENSE` file, so that tag's MIT text ships from `Resources/NextFramePlayerKit-LICENSE.txt`.
+
 
 ## Package a DMG
 

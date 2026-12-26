@@ -1,0 +1,13 @@
+{
+  "pins" : [
+    {
+      "identity" : "nextframeplayer",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ixiehao/NextFramePlayer.git",
+      "state" : {
+        "revision" : "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
+      }
+    }
+  ],
+  "version" : 2
+}
