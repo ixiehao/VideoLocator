@@ -1,0 +1,18 @@
+# Video Locator
+
+> A free, open-source Mac app for a personal video library: tag the frames you care about, search indexed footage by scene, and open the original video at that timestamp. Files and indexes stay on your Mac.
+
+## Pages
+
+- [English](https://ixiehao.github.io/VideoLocator/)
+- [简体中文](https://ixiehao.github.io/VideoLocator/zh/)
+- [日本語](https://ixiehao.github.io/VideoLocator/ja/)
+
+## Requirement
+
+- macOS 14 or later, Apple silicon and Intel.
+
+## Optional
+
+- [Source and documentation](https://github.com/ixiehao/VideoLocator)
+- [Latest release](https://github.com/ixiehao/VideoLocator/releases/latest)

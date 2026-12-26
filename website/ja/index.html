@@ -11,6 +11,8 @@
   <meta property="og:title" content="Video Locator — Mac用の個人動画ライブラリと場面検索">
   <meta property="og:description" content="Mac上で個人用の動画ライブラリを整理。場面にタグを付け、インデックスを作成した動画を内容で検索し、元動画の該当時刻へ移動できます。">
   <meta property="og:url" content="https://ixiehao.github.io/VideoLocator/ja/">
+
+  <meta property="og:site_name" content="Video Locator">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
@@ -31,6 +33,57 @@
   <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/VideoLocator/">
   <link rel="icon" type="image/svg+xml" href="../assets/video-locator.svg">
   <link rel="stylesheet" href="../styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://ixiehao.github.io/VideoLocator/#website",
+      "url": "https://ixiehao.github.io/VideoLocator/",
+      "name": "Video Locator",
+      "inLanguage": "ja"
+    },
+    {
+      "@type": "Person",
+      "@id": "https://ixiehao.github.io/VideoLocator/#author",
+      "name": "ixiehao",
+      "url": "https://github.com/ixiehao"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://ixiehao.github.io/VideoLocator/#software",
+      "name": "Video Locator",
+      "applicationCategory": "VideoApplication",
+      "applicationSubCategory": "Video Library",
+      "operatingSystem": "macOS 14 or later",
+      "softwareVersion": "0.4.2",
+      "url": "https://ixiehao.github.io/VideoLocator/ja/",
+      "downloadUrl": [
+        "https://github.com/ixiehao/VideoLocator/releases/download/v0.4.2/VideoLocator-0.4.2-Mac-AppleSilicon.dmg",
+        "https://github.com/ixiehao/VideoLocator/releases/download/v0.4.2/VideoLocator-0.4.2-Mac-Intel.dmg"
+      ],
+      "codeRepository": "https://github.com/ixiehao/VideoLocator",
+      "license": "https://github.com/ixiehao/VideoLocator/blob/main/LICENSE",
+      "image": "https://ixiehao.github.io/VideoLocator/assets/share-find-videos-ja.png",
+      "screenshot": [
+        "https://ixiehao.github.io/VideoLocator/assets/visual-search-en.webp",
+        "https://ixiehao.github.io/VideoLocator/assets/library-en.webp"
+      ],
+      "isAccessibleForFree": true,
+      "inLanguage": "ja",
+      "author": { "@id": "https://ixiehao.github.io/VideoLocator/#author" },
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Mac上で個人用の動画ライブラリを整理。場面にタグを付け、インデックスを作成した動画を内容で検索し、元動画の該当時刻へ移動できます。",
+      "featureList": [
+        "見ながらタグ付け。残したい場面に自分のタグを付けられます。",
+        "検索結果を選ぶと、元の動画の該当する再生位置が開きます。",
+        "タグとインデックスは動画フォルダに保存され、Mac上に残ります。"
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body>
   <a class="skip-link button primary" href="#main">本文へ移動</a>
