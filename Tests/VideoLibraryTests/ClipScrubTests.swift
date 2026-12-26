@@ -45,6 +45,13 @@ final class ClipScrubTests: XCTestCase {
         XCTAssertEqual(store.ordinaryMarks.first { $0.label == "QA filmstrip" }?.time, 4.5)
         XCTAssertEqual(try Data(contentsOf: source), bytes)
 
+        // The app's player view consumes video frames while stepping. Keep an
+        // output attached throughout playback so this headless test exercises
+        // the same transport path on Intel as the visible player.
+        let item = try XCTUnwrap(session.player.currentItem)
+        let videoOutput = AVPlayerItemVideoOutput()
+        item.add(videoOutput)
+        defer { item.remove(videoOutput) }
         store.seekPreview(6.0, allowApproximate: false)
         try await waitFor { !store.seekingPreview }
         store.toggleSharedPlayback()
